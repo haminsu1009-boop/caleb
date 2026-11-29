@@ -810,6 +810,7 @@ const NEW_HYMN_SEND_DAYS_BEFORE = 6;     // 새로운 찬송가 주일의 며칠
 const NEW_HYMN_FOLDER = '새로운 찬송가';   // 드라이브 폴더 이름. 안에 '1010 악보.png', '1010 음원.mp3' 처럼 번호로 시작하는 이름으로 넣어 두면 메일에 자동 첨부
 const NEW_HYMN_LINKS = {                  // 찬송가 번호 → 교회 홈페이지/앱의 그 찬송가 링크 (복사해서 붙여넣기)
   1010: 'https://www.churchofjesuschrist.org/study/music/hymns-for-home-and-church/amazing-grace?lang=kor',   // 오 놀라운 그 은혜로
+  1207: 'https://www.churchofjesuschrist.org/study/music/hymns-for-home-and-church/still-still-still?lang=kor',   // 아기 예수 잠자네
 };
 const NEW_HYMN_GROUPS = ['장로정원회 형제님들,', '상호부조회 자매님들,'];   // 톡방마다 첫 인사
 // {날짜} = '11월 21일',  {찬송가} = '1010장 오 놀라우신'  (시트 회중찬송 칸의 번호·제목)
