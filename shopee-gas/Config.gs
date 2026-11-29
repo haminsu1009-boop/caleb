@@ -79,8 +79,10 @@ function updateRow_(name, rowNum, obj) {
 
 /** 사용(체크)된 국가만. platform: 'shopee' | 'qoo10' */
 function markets_() {
+  const shopeeOn = settings_()['쇼피사용'] === true;   // 큐텐 먼저: 쇼피는 이 칸을 체크해야 계산·등록 대상
   return readTable_(SHEETS.MARKETS)
     .filter(m => m['사용'] === true)
+    .filter(m => shopeeOn || String(m['플랫폼'] || 'shopee').toLowerCase() !== 'shopee')
     .map(m => ({
       code: m['국가'],
       currency: m['통화'],
@@ -117,7 +119,7 @@ function log_(job, message) {
 
 function notify_(subject, body) {
   const to = settings_()['알림이메일'] || Session.getEffectiveUser().getEmail();
-  if (to) MailApp.sendEmail(to, `[쇼피·큐텐 자동화] ${subject}`, body);
+  if (to) MailApp.sendEmail(to, `[큐텐 자동화] ${subject}`, body);
 }
 
 /** 트리거끼리 겹쳐 실행되지 않게 잠금 (토큰 갱신·행 업데이트 충돌 방지) */

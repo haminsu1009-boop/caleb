@@ -108,6 +108,27 @@ const tests = {
     assert.ok(g('judgePrice_(__jp, __p1, 100, 200, true)').startsWith('비쌈'));
     assert.strictEqual(sandbox.__p1.price, price);
   },
+  '아내 상세이미지가 있으면 그 이미지로 상세페이지 구성': () => {
+    const html = g(`qoo10DetailHtml_({description: 'AI글', highlights: ['x']}, ['https://x/main.jpg'], 3, ['https://x/d1.jpg', 'https://x/d2.jpg'])`);
+    assert.ok(html.includes('https://x/d1.jpg') && html.includes('https://x/d2.jpg'));
+    assert.ok(!html.includes('AI글') && !html.includes('main.jpg'));
+    assert.ok(html.includes('通常3営業日'));
+  },
+  '쇼피사용 꺼지면 큐텐 국가만 남음': () => {
+    const rows = [
+      { '국가': 'SG', '사용': true, '플랫폼': 'shopee' },
+      { '국가': 'JP', '사용': true, '플랫폼': 'qoo10' },
+      { '국가': 'MY', '사용': false, '플랫폼': 'shopee' },
+    ];
+    const saved = { readTable_: sandbox.readTable_, settings_: sandbox.settings_ };
+    sandbox.readTable_ = () => rows;
+    try {
+      sandbox.settings_ = () => ({ '쇼피사용': false });
+      assert.deepStrictEqual(g('markets_().map(m => m.code)'), ['JP']);
+      sandbox.settings_ = () => ({ '쇼피사용': true });
+      assert.deepStrictEqual(g('markets_().map(m => m.code)'), ['SG', 'JP']);
+    } finally { Object.assign(sandbox, saved); }
+  },
   '큐텐 날짜 파싱 실패해도 null': () => {
     assert.strictEqual(g("toDate_('잘못된날짜')"), null);
     assert.ok(g("toDate_('2026-10-28 10:00:00').getTime()") > 0);

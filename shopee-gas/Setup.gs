@@ -3,10 +3,13 @@
  */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('🛒 쇼피·큐텐')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('🛒 큐텐 자동화')
     .addItem('① 초기 설정 (시트 만들기)', 'setupSheets')
-    .addItem('② 쇼피 인증하기', 'showAuthUrl')
-    .addItem('③ 연결된 샵 불러오기', 'loadShops')
+    .addItem('② 큐텐 연결 테스트', 'qoo10Test')
+    .addSubMenu(ui.createMenu('쇼피 (나중에)')
+      .addItem('쇼피 인증하기', 'showAuthUrl')
+      .addItem('연결된 샵 불러오기', 'loadShops'))
     .addSeparator()
     .addItem('▶ 자동 실행 켜기', 'installTriggers')
     .addItem('■ 자동 실행 끄기', 'removeTriggers')
@@ -25,7 +28,7 @@ function sheetHeaders_() {
   return {
   [SHEETS.PRODUCTS]: ['SKU', '상태', '상품명', '원가(원)', '국내배송비(원)', '무게(g)', '가로(cm)', '세로(cm)', '높이(cm)',
     '이미지URL', '소싱URL', '메모', '위험도', '위험사유', '판매가', 'AI결과', 'global_item_id', '등록일', '오류',
-    '큐텐카테고리', '큐텐상품번호', '시장가', '가격판단'],
+    '큐텐카테고리', '큐텐상품번호', '시장가', '가격판단', '상세이미지URL'],
   [SHEETS.ORDERS]: ['주문번호', '국가', '주문시각', '발송기한', 'SKU', '상품명', '수량', '판매가', '소싱URL',
     '예상원가(원)', '발주상태', '국내송장', '메모', '플랫폼', 'shop_id', '택배사', '국제송장', '발송처리'],
   [SHEETS.CHATS]: ['시각', '국가', '대화ID', '메시지ID', '고객', '고객메시지', '분류', '요약', 'AI답변', '처리'],
@@ -52,6 +55,7 @@ const DEFAULT_MARKETS = [
 ];
 
 const DEFAULT_SETTINGS = [
+  ['쇼피사용', false, '체크하면 쇼피 국가도 가격 계산·등록·주문·채팅 대상. 지금은 큐텐 재팬만'],
   ['verified', false, '체크해야 쇼피 실제 업로드. 국가 시트의 수수료·배송비를 실제 요율로 바꾼 뒤 체크'],
   ['큐텐verified', false, '체크해야 큐텐 실제 업로드. 큐텐 API 키 연결 + 1개 테스트 후 체크'],
   ['큐텐기본카테고리', '', '큐텐 카테고리 코드 (상품 시트 큐텐카테고리 칸이 비면 사용)'],
@@ -67,7 +71,7 @@ const DEFAULT_SETTINGS = [
   ['기본재고', 30, '노출용 재고 수량'],
   ['발송준비일수', 3, '주문 후 발송까지 일수 (국가별 허용 범위 확인)'],
   ['예약판매', false, '예약판매로 등록 (발송준비일수를 길게 쓸 때). 쇼피 예약판매 비율 제한 주의'],
-  ['주의상품업로드', false, '화장품·식품 등 caution 상품도 업로드'],
+  ['주의상품업로드', false, '식품·배터리·스프레이 등 caution 상품도 업로드 (일반 화장품은 ok 로 판정됨)'],
   ['채팅자동답변', true, '배송·상품 정보 질문은 AI가 바로 답장'],
   ['상점안내', '', '채팅 AI가 참고할 추가 안내문 (교환/반품 정책 등)'],
   ['알림이메일', '', '비우면 스크립트 소유자 메일'],

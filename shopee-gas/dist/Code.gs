@@ -1,4 +1,4 @@
-// 쇼피·큐텐 자동화 — 전체 코드 (Apps Script 의 Code.gs 에 통째로 붙여넣기)
+// 큐텐(·쇼피) 자동화 — 전체 코드 (Apps Script 의 Code.gs 에 통째로 붙여넣기)
 // 원본: shopee-gas/*.gs 를 합친 파일. 수정은 원본에서 하고 다시 합치세요.
 
 // ═════════════ Config.gs ═════════════
@@ -83,8 +83,10 @@ function updateRow_(name, rowNum, obj) {
 
 /** 사용(체크)된 국가만. platform: 'shopee' | 'qoo10' */
 function markets_() {
+  const shopeeOn = settings_()['쇼피사용'] === true;   // 큐텐 먼저: 쇼피는 이 칸을 체크해야 계산·등록 대상
   return readTable_(SHEETS.MARKETS)
     .filter(m => m['사용'] === true)
+    .filter(m => shopeeOn || String(m['플랫폼'] || 'shopee').toLowerCase() !== 'shopee')
     .map(m => ({
       code: m['국가'],
       currency: m['통화'],
@@ -121,7 +123,7 @@ function log_(job, message) {
 
 function notify_(subject, body) {
   const to = settings_()['알림이메일'] || Session.getEffectiveUser().getEmail();
-  if (to) MailApp.sendEmail(to, `[쇼피·큐텐 자동화] ${subject}`, body);
+  if (to) MailApp.sendEmail(to, `[큐텐 자동화] ${subject}`, body);
 }
 
 /** 트리거끼리 겹쳐 실행되지 않게 잠금 (토큰 갱신·행 업데이트 충돌 방지) */
@@ -464,9 +466,22 @@ function qoo10Fetch_(method, params, certKey) {
 
 // ── 상품 등록 ───────────────────────────────────────────
 
-/** 큐텐 상세페이지 HTML: 이미지 + 핵심 포인트 + 설명 + 한국 발송 안내 */
-function qoo10DetailHtml_(copy, images, days) {
+/**
+ * 큐텐 상세페이지 HTML
+ * - detailImages(아내가 만든 상세 이미지)가 있으면: 그 이미지를 통째로 보여주고 AI 글은 짧은 요약만 붙인다.
+ * - 없으면: 상품 이미지 + AI 핵심 포인트 + 설명 (대량 테스트용)
+ */
+function qoo10DetailHtml_(copy, images, days, detailImages) {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const img = u => `<p style="text-align:center;margin:0"><img src="${esc(u)}" style="max-width:100%;display:block;margin:0 auto"></p>`;
+  const shipping = `<h3 style="border-left:4px solid #e4007f;padding-left:8px">配送について</h3>
+<p>韓国からの発送となります。ご注文後、通常${days}営業日以内に発送し、到着まで数日〜1週間程度かかります。</p>`;
+  if (detailImages && detailImages.length) {
+    return `<div style="max-width:860px;margin:0 auto;font-size:15px;line-height:1.8;color:#333">
+${detailImages.map(img).join('')}
+${shipping}
+</div>`;
+  }
   const imgs = images.map(u => `<p style="text-align:center"><img src="${esc(u)}" style="max-width:100%"></p>`).join('');
   const points = (copy.highlights || []).map(h => `<li style="margin:6px 0">${esc(h)}</li>`).join('');
   const body = esc(copy.description).replace(/\n/g, '<br>');
@@ -474,8 +489,7 @@ function qoo10DetailHtml_(copy, images, days) {
 ${imgs}
 ${points ? `<h3 style="border-left:4px solid #e4007f;padding-left:8px">おすすめポイント</h3><ul>${points}</ul>` : ''}
 <h3 style="border-left:4px solid #e4007f;padding-left:8px">商品説明</h3><p>${body}</p>
-<h3 style="border-left:4px solid #e4007f;padding-left:8px">配送について</h3>
-<p>韓国からの発送となります。ご注文後、通常${days}営業日以内に発送し、到着まで数日〜1週間程度かかります。</p>
+${shipping}
 </div>`;
 }
 
@@ -484,7 +498,7 @@ function uploadToQoo10_(product, copy, price, s) {
   if (!category) throw new Error('큐텐 카테고리 코드가 없습니다 (상품 시트 큐텐카테고리 또는 설정 큐텐기본카테고리)');
   if (!s['큐텐배송코드']) throw new Error('설정의 큐텐배송코드(ShippingNo)를 입력해 주세요');
   const days = Number(s['발송준비일수'] || 3);
-  const html = qoo10DetailHtml_(copy, product.images, days);
+  const html = qoo10DetailHtml_(copy, product.images, days, product.detailImages);
   const data = qoo10_(QOO10_METHODS.newItem, {
     SecondSubCat: category,
     ItemTitle: copy.title,
@@ -533,6 +547,47 @@ function qoo10NewOrders_() {
 
 function qoo10SendTracking_(orderNo, carrier, trackingNo) {
   return qoo10_(QOO10_METHODS.sendTracking, { OrderNo: orderNo, ShippingCorp: carrier, TrackingNo: trackingNo });
+}
+
+// ── 연결 테스트 (메뉴 ② ) ──────────────────────────────
+
+/**
+ * 키가 맞는지, 메서드 이름이 맞는지 "읽기 전용" 호출로 확인한다. 아무것도 등록·변경하지 않는다.
+ * 응답 원문 일부를 로그 시트에 남겨서, 필드 이름이 다르면 그걸 보고 고칠 수 있게 한다.
+ */
+function qoo10Test() {
+  const ui = SpreadsheetApp.getUi();
+  if (!qoo10Enabled_()) {
+    ui.alert('큐텐 키가 없어요',
+      'Apps Script → 프로젝트 설정 → 스크립트 속성에\nQOO10_SELLER_KEY (또는 QOO10_API_KEY + QOO10_USER_ID + QOO10_PASSWORD)를 넣어 주세요.',
+      ui.ButtonSet.OK);
+    return;
+  }
+  const lines = [];
+  try {
+    qoo10SellerKey_();
+    lines.push('✅ 인증키 확인');
+  } catch (e) {
+    lines.push('❌ 인증키 실패: ' + (e.message || e));
+    ui.alert('큐텐 연결 테스트', lines.join('\n'), ui.ButtonSet.OK);
+    return;
+  }
+  try {
+    const now = new Date();
+    const raw = qoo10_(QOO10_METHODS.orders, {
+      ShippingStat: '2', search_Sdate: qoo10Ymd_(new Date(now.getTime() - 7 * 86400 * 1000)),
+      search_Edate: qoo10Ymd_(now), search_condition: '1',
+    });
+    log_('큐텐테스트', '주문 조회 응답: ' + JSON.stringify(raw).slice(0, 1500));
+    lines.push(`✅ 주문 조회 API 동작 (최근 7일 발송대기 ${[].concat(raw || []).length}건)`);
+  } catch (e) {
+    lines.push('⚠️ 주문 조회 실패: ' + (e.message || e) + '\n   (심사 중이면 정상일 수 있어요. 로그 시트를 확인하세요)');
+  }
+  const s = settings_();
+  lines.push(s['큐텐배송코드'] ? '✅ 큐텐배송코드 입력됨' : '❌ 설정 시트에 큐텐배송코드(ShippingNo)를 넣어 주세요');
+  lines.push(s['큐텐기본카테고리'] ? '✅ 큐텐기본카테고리 입력됨' : '❌ 설정 시트에 큐텐기본카테고리를 넣어 주세요');
+  lines.push(s['큐텐verified'] === true ? '🟢 실제 등록 켜짐' : '⚪ 실제 등록 꺼짐 (지금은 미리보기만 만들어요)');
+  ui.alert('큐텐 연결 테스트', lines.join('\n'), ui.ButtonSet.OK);
 }
 
 // ═════════════ Gemini.gs ═════════════
@@ -675,7 +730,7 @@ const LANGUAGE_NAMES = {
 const TITLE_MAX = 120;
 const RUN_BUDGET_MS = 4.5 * 60 * 1000;
 
-const LISTING_SYSTEM = `You write product listings for a Korean cross-border seller on Shopee and Qoo10 Japan.
+const LISTING_SYSTEM = `You write product listings for a Korean cross-border seller, mainly on Qoo10 Japan (Shopee later).
 The seller buys from Korean suppliers after each order, so never promise same-day shipping.
 For each requested market, write in that market's language:
 - title: lead with words buyers search, include "Korea"/"Korean" when it helps, key spec
@@ -685,10 +740,15 @@ For each requested market, write in that market's language:
 - highlights: 3-5 short selling points (one line each) for the product detail page.
 For JP (Qoo10 Japan): natural, polite Japanese like top Qoo10 beauty listings; put 【韓国コスメ】-style tags
 and the product type/volume in the title; mention 韓国から発送.
+Japanese cosmetics copy must follow 薬機法 (PMD Act):
+- Only claims within the approved cosmetic efficacy range (e.g. 肌にうるおいを与える, 肌を整える, 毛髪にツヤを与える,
+  毛髪を保護する, 髪のパサつきを防ぐ). Never: 治る/改善/修復/再生, シミ・シワが消える, 美白 (unless quasi-drug),
+  アンチエイジング, 医師推薦, absolute words (絶対/完全/最高), numbers proving effects (〇%改善), unsourced No.1.
+- Texture, scent, feel and how to use are safe to describe richly; that is where to sell.
 Judge selling risk:
-- "block": counterfeit/brand-infringement risk, medicine, weapons, adult items, Shopee-prohibited items.
-- "caution": cosmetics/food/supplements (registration rules vary), batteries/liquids/aerosols, licensed characters, fragile.
-- "ok": everything else.
+- "block": counterfeit/brand-infringement risk, medicine/quasi-drug claims that cannot be removed, weapons, adult items.
+- "caution": food/supplements, lithium batteries, aerosols/flammables, licensed characters, fragile glass.
+- "ok": everything else, including ordinary genuine cosmetics and hair care.
 Write risk_reasons in Korean.`;
 
 const LISTING_SCHEMA = {
@@ -758,6 +818,7 @@ function processProduct_(r, markets, fx, pricing, s) {
     sourceUrl: r['소싱URL'] || '',
     dims: [r['가로(cm)'], r['세로(cm)'], r['높이(cm)']].map(v => Math.max(1, Math.round(Number(v) || 10))),
     qoo10Category: r['큐텐카테고리'] || '',
+    detailImages: String(r['상세이미지URL'] || '').split(/[|\n,]/).map(x => x.trim()).filter(Boolean),
   };
   if (!product.name || !product.cost) throw new Error('상품명과 원가는 필수입니다');
 
@@ -1166,16 +1227,16 @@ function chatJob() {
 
     if (escalations.length) {
       notify_(`고객 문의 ${escalations.length}건 확인 필요`,
-        escalations.join('\n\n') + '\n\n쇼피 셀러센터 채팅에서 직접 답변해 주세요.');
+        escalations.join('\n\n') + '\n\n큐텐 QSM(또는 쇼피 셀러센터)에서 직접 답변해 주세요.');
     }
   });
 }
 
 function chatSystem_(s) {
-  return `You are the customer service assistant of a Korean seller on Shopee and Qoo10 Japan.
+  return `You are the customer service assistant of a Korean seller on Qoo10 Japan (and Shopee).
 Reply in the buyer's language, short and polite, as the shop.
 Shop facts (do not invent anything beyond these):
-- Items are sourced in Korea after the order and shipped from Korea via Shopee's logistics.
+- Items are sourced in Korea after the order and shipped from Korea by international parcel.
 - Dispatch within ${s['발송준비일수'] || 3} business days; international delivery usually takes about 5-10 days after dispatch.
 - ${s['상점안내'] || 'For order-specific issues, the seller will check and reply soon.'}
 Rules:
@@ -1434,10 +1495,13 @@ function handleEdit(e) {
  */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('🛒 쇼피·큐텐')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('🛒 큐텐 자동화')
     .addItem('① 초기 설정 (시트 만들기)', 'setupSheets')
-    .addItem('② 쇼피 인증하기', 'showAuthUrl')
-    .addItem('③ 연결된 샵 불러오기', 'loadShops')
+    .addItem('② 큐텐 연결 테스트', 'qoo10Test')
+    .addSubMenu(ui.createMenu('쇼피 (나중에)')
+      .addItem('쇼피 인증하기', 'showAuthUrl')
+      .addItem('연결된 샵 불러오기', 'loadShops'))
     .addSeparator()
     .addItem('▶ 자동 실행 켜기', 'installTriggers')
     .addItem('■ 자동 실행 끄기', 'removeTriggers')
@@ -1456,7 +1520,7 @@ function sheetHeaders_() {
   return {
   [SHEETS.PRODUCTS]: ['SKU', '상태', '상품명', '원가(원)', '국내배송비(원)', '무게(g)', '가로(cm)', '세로(cm)', '높이(cm)',
     '이미지URL', '소싱URL', '메모', '위험도', '위험사유', '판매가', 'AI결과', 'global_item_id', '등록일', '오류',
-    '큐텐카테고리', '큐텐상품번호', '시장가', '가격판단'],
+    '큐텐카테고리', '큐텐상품번호', '시장가', '가격판단', '상세이미지URL'],
   [SHEETS.ORDERS]: ['주문번호', '국가', '주문시각', '발송기한', 'SKU', '상품명', '수량', '판매가', '소싱URL',
     '예상원가(원)', '발주상태', '국내송장', '메모', '플랫폼', 'shop_id', '택배사', '국제송장', '발송처리'],
   [SHEETS.CHATS]: ['시각', '국가', '대화ID', '메시지ID', '고객', '고객메시지', '분류', '요약', 'AI답변', '처리'],
@@ -1483,6 +1547,7 @@ const DEFAULT_MARKETS = [
 ];
 
 const DEFAULT_SETTINGS = [
+  ['쇼피사용', false, '체크하면 쇼피 국가도 가격 계산·등록·주문·채팅 대상. 지금은 큐텐 재팬만'],
   ['verified', false, '체크해야 쇼피 실제 업로드. 국가 시트의 수수료·배송비를 실제 요율로 바꾼 뒤 체크'],
   ['큐텐verified', false, '체크해야 큐텐 실제 업로드. 큐텐 API 키 연결 + 1개 테스트 후 체크'],
   ['큐텐기본카테고리', '', '큐텐 카테고리 코드 (상품 시트 큐텐카테고리 칸이 비면 사용)'],
@@ -1498,7 +1563,7 @@ const DEFAULT_SETTINGS = [
   ['기본재고', 30, '노출용 재고 수량'],
   ['발송준비일수', 3, '주문 후 발송까지 일수 (국가별 허용 범위 확인)'],
   ['예약판매', false, '예약판매로 등록 (발송준비일수를 길게 쓸 때). 쇼피 예약판매 비율 제한 주의'],
-  ['주의상품업로드', false, '화장품·식품 등 caution 상품도 업로드'],
+  ['주의상품업로드', false, '식품·배터리·스프레이 등 caution 상품도 업로드 (일반 화장품은 ok 로 판정됨)'],
   ['채팅자동답변', true, '배송·상품 정보 질문은 AI가 바로 답장'],
   ['상점안내', '', '채팅 AI가 참고할 추가 안내문 (교환/반품 정책 등)'],
   ['알림이메일', '', '비우면 스크립트 소유자 메일'],

@@ -15,7 +15,7 @@ const LANGUAGE_NAMES = {
 const TITLE_MAX = 120;
 const RUN_BUDGET_MS = 4.5 * 60 * 1000;
 
-const LISTING_SYSTEM = `You write product listings for a Korean cross-border seller on Shopee and Qoo10 Japan.
+const LISTING_SYSTEM = `You write product listings for a Korean cross-border seller, mainly on Qoo10 Japan (Shopee later).
 The seller buys from Korean suppliers after each order, so never promise same-day shipping.
 For each requested market, write in that market's language:
 - title: lead with words buyers search, include "Korea"/"Korean" when it helps, key spec
@@ -25,10 +25,15 @@ For each requested market, write in that market's language:
 - highlights: 3-5 short selling points (one line each) for the product detail page.
 For JP (Qoo10 Japan): natural, polite Japanese like top Qoo10 beauty listings; put 【韓国コスメ】-style tags
 and the product type/volume in the title; mention 韓国から発送.
+Japanese cosmetics copy must follow 薬機法 (PMD Act):
+- Only claims within the approved cosmetic efficacy range (e.g. 肌にうるおいを与える, 肌を整える, 毛髪にツヤを与える,
+  毛髪を保護する, 髪のパサつきを防ぐ). Never: 治る/改善/修復/再生, シミ・シワが消える, 美白 (unless quasi-drug),
+  アンチエイジング, 医師推薦, absolute words (絶対/完全/最高), numbers proving effects (〇%改善), unsourced No.1.
+- Texture, scent, feel and how to use are safe to describe richly; that is where to sell.
 Judge selling risk:
-- "block": counterfeit/brand-infringement risk, medicine, weapons, adult items, Shopee-prohibited items.
-- "caution": cosmetics/food/supplements (registration rules vary), batteries/liquids/aerosols, licensed characters, fragile.
-- "ok": everything else.
+- "block": counterfeit/brand-infringement risk, medicine/quasi-drug claims that cannot be removed, weapons, adult items.
+- "caution": food/supplements, lithium batteries, aerosols/flammables, licensed characters, fragile glass.
+- "ok": everything else, including ordinary genuine cosmetics and hair care.
 Write risk_reasons in Korean.`;
 
 const LISTING_SCHEMA = {
@@ -98,6 +103,7 @@ function processProduct_(r, markets, fx, pricing, s) {
     sourceUrl: r['소싱URL'] || '',
     dims: [r['가로(cm)'], r['세로(cm)'], r['높이(cm)']].map(v => Math.max(1, Math.round(Number(v) || 10))),
     qoo10Category: r['큐텐카테고리'] || '',
+    detailImages: String(r['상세이미지URL'] || '').split(/[|\n,]/).map(x => x.trim()).filter(Boolean),
   };
   if (!product.name || !product.cost) throw new Error('상품명과 원가는 필수입니다');
 

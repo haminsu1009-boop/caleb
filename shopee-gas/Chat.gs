@@ -80,16 +80,16 @@ function chatJob() {
 
     if (escalations.length) {
       notify_(`고객 문의 ${escalations.length}건 확인 필요`,
-        escalations.join('\n\n') + '\n\n쇼피 셀러센터 채팅에서 직접 답변해 주세요.');
+        escalations.join('\n\n') + '\n\n큐텐 QSM(또는 쇼피 셀러센터)에서 직접 답변해 주세요.');
     }
   });
 }
 
 function chatSystem_(s) {
-  return `You are the customer service assistant of a Korean seller on Shopee and Qoo10 Japan.
+  return `You are the customer service assistant of a Korean seller on Qoo10 Japan (and Shopee).
 Reply in the buyer's language, short and polite, as the shop.
 Shop facts (do not invent anything beyond these):
-- Items are sourced in Korea after the order and shipped from Korea via Shopee's logistics.
+- Items are sourced in Korea after the order and shipped from Korea by international parcel.
 - Dispatch within ${s['발송준비일수'] || 3} business days; international delivery usually takes about 5-10 days after dispatch.
 - ${s['상점안내'] || 'For order-specific issues, the seller will check and reply soon.'}
 Rules:
