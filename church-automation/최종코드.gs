@@ -1071,7 +1071,7 @@ const DRAFT_YEAR = 2027;        // 내년순서표만들기 로 만들 연도
 const NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로님|성찬식|방문|\?/;
 
 // 내년 순서표 사람 설정
-const DRAFT_EXCLUDE = ['이선득', '이선희', '윤석주', '조선희', '이영석', '이명화', '정동찬', '정동환', '정나연'];   // 말씀·기도 모두 빼기
+const DRAFT_EXCLUDE = ['이선득', '이선희', '윤석주', '조선희', '윤미정', '이영석', '이명화', '정동찬', '정동환', '정나연'];   // 말씀·기도 모두 빼기
 const FOREIGN_NAMES = ['제니퍼', '크리스', '모니카', '쉬프', '윙크필드', '크럼퍼', '열'];                  // 외국 이름은 뺌 (이름에 '장로'·'자매'가 붙은 선교사님도 자동으로 뺌)
 const DRAFT_NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로|자매|형제|성찬식|방문|\?|[A-Za-z]/;
 // 마지막 말씀 올해 횟수: 숫자 = 그 횟수 / [최소, 최대] = 칸이 남으면 최대까지
@@ -1268,6 +1268,17 @@ function buildYearDraft_(year) {
     const r0 = sheet.getLastRow() + 3;
     sheet.getRange(r0, 4).setValue(`■ ${year - 1}년에 말씀·기도를 한 번도 부탁받지 않은 분 — ${plan.never.length}명 (와드 청소표 기준)`).setFontWeight('bold');
     sheet.getRange(r0 + 1, 4, plan.never.length, 2).setValues(plan.never);
+  }
+  if (plan.table.length) {                                  // 사람마다 몇 번씩 맡았는지 정리표 (말씀·기도 구분) — 탭 맨 아래
+    const hdr = ['이름', '구분', '5분 말씀', '10분 말씀', '마지막 말씀', '개회기도', '폐회기도', '말씀 합계', '기도 합계', '총 횟수'];
+    const body = plan.table.map(r => [...r, r[2] + r[3] + r[4], r[5] + r[6], r[2] + r[3] + r[4] + r[5] + r[6]])
+      .sort((a, b) => b[9] - a[9] || (a[0] < b[0] ? -1 : 1));
+    const sum = hdr.map((_, c) => (c === 0 ? '합계' : c === 1 ? '' : body.reduce((a, r) => a + r[c], 0)));
+    const t0 = sheet.getLastRow() + 3;
+    sheet.getRange(t0, 4).setValue(`■ ${year}년 사람마다 맡은 횟수 (말씀·기도 구분, 많이 맡은 순)`).setFontWeight('bold');
+    sheet.getRange(t0 + 1, 4, 1, hdr.length).setValues([hdr]).setFontWeight('bold').setBackground('#EEF3F9').setHorizontalAlignment('center');
+    sheet.getRange(t0 + 2, 4, body.length, hdr.length).setValues(body).setHorizontalAlignment('center');
+    sheet.getRange(t0 + 2 + body.length, 4, 1, hdr.length).setValues([sum]).setBackground('#F3F3F3').setHorizontalAlignment('center');
   }
   const fCols = Object.keys(formulaCols).map(c => String.fromCharCode(65 + Number(c))).join(', ') || '없음';
   report_(`[순서표 초안] ${year}년 성찬식 (초안) 탭을 만들었습니다`,
@@ -1588,7 +1599,9 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     + (skipped.length ? `\n\n■ 작년에 맡았지만 올해 뺀 분\n${skipped.join(', ')}` : '')
     + (memo.special.length ? `\n\n■ 시트 아래 '특이사항' 메모 (뺀 것은 아님, 필요하면 DRAFT_EXCLUDE 에 추가)\n${memo.special.join(', ')}` : '')
     + (notes.length ? `\n\n■ 확인해 주세요\n${notes.map(x => '· ' + x).join('\n')}` : '');
-  return { weeks: out, report: report + neverReport, never };
+  const table = P.filter(p => !p.blank).map(p => [p.name + (p.isNew ? ' (신규)' : ''), p.g === 'M' ? '형제' : p.g === 'F' ? '자매' : '',
+    got[p.name].talk5, got[p.name].talk10, got[p.name].last, got[p.name].open, got[p.name].close]);   // 시트 맨 아래 정리표용
+  return { weeks: out, report: report + neverReport, never, table };
 }
 
 /** 최대잔여법: 요구 횟수(demands)를 합이 total 이 되도록 정수로 맞춤 — 합이 이미 같으면 그대로 */
