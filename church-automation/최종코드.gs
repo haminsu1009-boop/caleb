@@ -1042,71 +1042,55 @@ function quarterRows_(start, end) {
   return rows;
 }
 
-/** 슬라이드에 표를 그려 PNG 로 (칸 합치기·열 너비는 Slides API 로, 안 되면 가운데 칸에 글자만) */
+/** 슬라이드에 표를 그려 PNG 로. 칸마다 사각형을 직접 그려서 (합친 칸 = 넓은 사각형 하나) 구글 슬라이드 API 없이도 칸이 합쳐지고 열 너비도 맞음 */
 function quarterImage_(title, subtitle, rows) {
-  const BLACK = '#000000', DARK = '#262626', WHITE = '#FFFFFF', TEXT = '#111111', MUTED = '#555555';
+  const BLACK = '#000000', DARK = '#262626', WHITE = '#FFFFFF', TEXT = '#111111', MUTED = '#555555', LINE = '#BBBBBB';
   const CENTER = SlidesApp.ParagraphAlignment.CENTER;
   const MIDDLE = SlidesApp.ContentAlignment.MIDDLE;
   const font = st => { try { st.setFontFamily('Noto Sans KR'); } catch (e) { /* 기본 글꼴 */ } return st; };
   const header = ['날짜', '5분 말씀', '10분 말씀', '마지막 연사', '개회기도', '폐회기도'];
 
-  let pres = SlidesApp.create(title);
+  const pres = SlidesApp.create(title);
   const id = pres.getId();
-  let slide = pres.getSlides()[0];
+  const slide = pres.getSlides()[0];
   slide.getPageElements().forEach(e => e.remove());
   const W = pres.getPageWidth(), H = pres.getPageHeight(), M = 18;
   const top = 52, remarkH = 16 + QUARTER_REMARKS.length * 15, legendH = 14;
   const tableH = H - top - legendH - remarkH - 10;
-  const table = slide.insertTable(rows.length + 1, header.length, M, top, W - 2 * M, tableH);
-  const tableId = table.getObjectId();
-  pres.saveAndClose();
 
-  // 1) 열 너비 + 칸 합치기 (Slides API)
+  // 1) 표: 열 너비대로 칸 경계(xs)를 잡고, 칸 하나(또는 합친 칸)마다 사각형 하나
   const widths = [60, 135, 135, 105, 115, 115];
   const scale = (W - 2 * M) / widths.reduce((a, b) => a + b, 0);
-  const requests = widths.map((w, c) => ({
-    updateTableColumnProperties: {
-      objectId: tableId, columnIndices: [c],
-      tableColumnProperties: { columnWidth: { magnitude: w * scale, unit: 'PT' } }, fields: 'columnWidth',
-    },
-  }));
-  rows.forEach((r, i) => {
-    if (r.span > 1) requests.push({ mergeTableCells: { objectId: tableId,
-      tableRange: { location: { rowIndex: i + 1, columnIndex: 1 }, rowSpan: 1, columnSpan: r.span } } });
-  });
-  const merged = slidesBatch_(id, requests);
-
-  // 2) 글자 · 색
-  pres = SlidesApp.openById(id);
-  slide = pres.getSlides()[0];
-  const t = slide.getTables()[0];
-  const paint = (cell, value, bg, color, bold, size) => {
-    if (value !== '') {                                      // 빈 칸은 글자 꾸미기를 건너뜀 (글자가 없는 칸을 꾸미면 'has no text' 오류)
-      const txt = cell.getText();
+  const xs = [M];
+  widths.forEach(w => xs.push(xs[xs.length - 1] + w * scale));
+  const rowH = tableH / (rows.length + 1);
+  const size = rowH >= 22 ? 11 : 10;
+  const cell = (c1, c2, r, value, bg, color) => {            // c1~c2 열을 합친 칸 하나 (r = 0 은 머리글)
+    const shape = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, xs[c1], top + r * rowH, xs[c2 + 1] - xs[c1], rowH);
+    shape.getFill().setSolidFill(bg);
+    shape.getBorder().getLineFill().setSolidFill(LINE);
+    shape.getBorder().setWeight(0.5);
+    if (value !== '') {                                      // 빈 칸은 글자 꾸미기를 건너뜀
+      const txt = shape.getText();
       txt.setText(value);
-      font(txt.getTextStyle()).setFontSize(size).setBold(bold).setForegroundColor(color);
+      font(txt.getTextStyle()).setFontSize(size).setBold(false).setForegroundColor(color);
       txt.getParagraphStyle().setParagraphAlignment(CENTER);
     }
-    cell.setContentAlignment(MIDDLE);
-    cell.getFill().setSolidFill(bg);
+    shape.setContentAlignment(MIDDLE);
   };
-  header.forEach((h, j) => paint(t.getCell(0, j), h, BLACK, WHITE, false, 11));
+  header.forEach((h, j) => cell(j, j, 0, h, BLACK, WHITE));
   rows.forEach((r, i) => {
     const bg = r.event ? DARK : WHITE, color = r.event ? WHITE : TEXT;
-    let cells = [r.date, ...r.cells];
-    if (!merged && r.span > 1) {                       // 합치기가 안 됐으면 글자를 가운데 칸으로
-      const spanText = cells[1];
-      cells = cells.map((v, j) => (j >= 1 && j <= r.span ? '' : v));
-      cells[1 + Math.floor((r.span - 1) / 2)] = spanText;
+    cell(0, 0, i + 1, r.date, bg, color);
+    if (r.span > 1) {                                        // 합친 칸: 1열부터 span 개 열을 한 칸으로, 남은 열(기도)은 그대로
+      cell(1, r.span, i + 1, r.cells[0], bg, color);
+      for (let j = r.span + 1; j <= 5; j++) cell(j, j, i + 1, r.cells[j - 1], bg, color);
+    } else {
+      for (let j = 1; j <= 5; j++) cell(j, j, i + 1, r.cells[j - 1], bg, color);
     }
-    cells.forEach((v, j) => {
-      const cell = t.getCell(i + 1, j);
-      if (merged && cell.getMergeState() === SlidesApp.CellMergeState.MERGED) return; // 합쳐진 칸의 나머지
-      paint(cell, v, bg, color, false, 11);
-    });
   });
 
-  // 3) 제목 · 기간 · 표시 안내 · 리마크
+  // 2) 제목 · 기간 · 표시 안내 · 리마크
   const box = (text, x, y, w, h, size, bold, color) => {
     const b = slide.insertTextBox(text, x, y, w, h);
     font(b.getText().getTextStyle()).setFontSize(size).setBold(bold).setForegroundColor(color);
@@ -1136,26 +1120,6 @@ function quarterImage_(title, subtitle, rows) {
     { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob().setName(`${title}.png`);
   DriveApp.getFileById(id).setTrashed(true);
   return blob;
-}
-
-/** Slides API 일괄 요청 — 성공하면 true (서비스 'Google Slides API' 를 추가해 두면 그걸 씀) */
-function slidesBatch_(id, requests) {
-  try {
-    if (typeof Slides !== 'undefined') {
-      Slides.Presentations.batchUpdate({ requests: requests }, id);
-      return true;
-    }
-    const res = UrlFetchApp.fetch(`https://slides.googleapis.com/v1/presentations/${id}:batchUpdate`, {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      payload: JSON.stringify({ requests: requests }),
-    });
-    if (res.getResponseCode() === 200) return true;
-    console.log('칸 합치기 실패 (가운데 칸에 글자만 넣습니다): ' + res.getContentText().slice(0, 300));
-  } catch (e) {
-    console.log('칸 합치기 실패 (가운데 칸에 글자만 넣습니다): ' + e.message);
-  }
-  return false;
 }
 
 /** 월간 작업: 반주표 이미지 · 내년 순서표 초안 */
