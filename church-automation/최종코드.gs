@@ -314,7 +314,11 @@ function fillTable_(table, m) {
       if (!found) continue;
       const v = found[1](m);
       if (!v && KEEP_IF_EMPTY.includes(found[0])) continue;
-      if (s === found[0] && c + 1 < row.getNumCells()) row.getCell(c + 1).setText(v); // '감리:' | 값
+      if (s === found[0] && c + 1 < row.getNumCells()) {                              // '감리:' | 값
+        const vc = row.getCell(c + 1);
+        vc.setText(v);
+        if (v) vc.editAsText().setBold(false);                                        // 이름은 굵게 하지 않음
+      }
       else setAfterLabel_(cell.editAsText(), found[0], v);                             // '지휘: 값'
     }
   }
@@ -768,7 +772,7 @@ function organistImage_(title, subtitle, header, rows) {
 
   // 제목 · 부제목
   const t = slide.insertTextBox(title, M, 12, W - 2 * M, 34);
-  font(t.getText().getTextStyle()).setFontSize(22).setBold(true).setForegroundColor(ORG_COLORS.title);
+  font(t.getText().getTextStyle()).setFontSize(22).setBold(false).setForegroundColor(ORG_COLORS.title);
   const s = slide.insertTextBox(subtitle, M, 44, W - 2 * M, 18);
   font(s.getText().getTextStyle()).setFontSize(10).setForegroundColor(ORG_COLORS.muted);
 
@@ -782,11 +786,11 @@ function organistImage_(title, subtitle, header, rows) {
     const hymn = i > 0 && j >= 3 && value.match(/^(\d+장)\s+(.+)$/);   // '25장 제목' → 번호 / 제목 두 줄
     const txt = cell.getText();
     txt.setText(hymn ? `${hymn[1]}\n${hymn[2]}` : value);
-    const style = font(txt.getTextStyle()).setFontSize(i === 0 ? 12 : 10.5).setBold(i === 0)
+    const style = font(txt.getTextStyle()).setFontSize(i === 0 ? 12 : 10.5).setBold(false)
       .setForegroundColor(i === 0 ? ORG_COLORS.headerText : ORG_COLORS.text);
-    if (i > 0 && j === 0) style.setBold(true).setFontSize(12).setForegroundColor(ORG_COLORS.title);
+    if (i > 0 && j === 0) style.setFontSize(12).setForegroundColor(ORG_COLORS.title);
     if (value === ORG_EMPTY) style.setForegroundColor(ORG_COLORS.muted);
-    if (hymn) txt.getRange(0, hymn[1].length).getTextStyle().setBold(true).setFontSize(12).setForegroundColor(ORG_COLORS.title);
+    if (hymn) txt.getRange(0, hymn[1].length).getTextStyle().setFontSize(12).setForegroundColor(ORG_COLORS.title);
     txt.getParagraphStyle().setParagraphAlignment(CENTER);
     cell.setContentAlignment(MIDDLE);
     cell.getFill().setSolidFill(i === 0 ? ORG_COLORS.header : i % 2 ? ORG_COLORS.plain : ORG_COLORS.stripe);
@@ -993,7 +997,7 @@ function quarterImage_(title, subtitle, rows) {
     cell.setContentAlignment(MIDDLE);
     cell.getFill().setSolidFill(bg);
   };
-  header.forEach((h, j) => paint(t.getCell(0, j), h, BLACK, WHITE, true, 11));
+  header.forEach((h, j) => paint(t.getCell(0, j), h, BLACK, WHITE, false, 11));
   rows.forEach((r, i) => {
     const bg = r.event ? DARK : WHITE, color = r.event ? WHITE : TEXT;
     let cells = [r.date, ...r.cells];
@@ -1005,7 +1009,7 @@ function quarterImage_(title, subtitle, rows) {
     cells.forEach((v, j) => {
       const cell = t.getCell(i + 1, j);
       if (merged && cell.getMergeState() === SlidesApp.CellMergeState.MERGED) return; // 합쳐진 칸의 나머지
-      paint(cell, v, bg, color, r.event, 11);
+      paint(cell, v, bg, color, false, 11);
     });
   });
 
@@ -1016,8 +1020,8 @@ function quarterImage_(title, subtitle, rows) {
     b.getText().getParagraphStyle().setParagraphAlignment(CENTER);
     return b;
   };
-  box(title, M, 2, W - 2 * M, 30, 20, true, TEXT);
-  box(subtitle, M, 30, W - 2 * M, 18, 10, true, TEXT);
+  box(title, M, 2, W - 2 * M, 30, 20, false, TEXT);
+  box(subtitle, M, 30, W - 2 * M, 18, 10, false, TEXT);
   let y = top + tableH + 2;
   const legend = box('표시 안내    ■ 짙은 칸 = 교회 행사', M, y, W - 2 * M, legendH, 8, false, MUTED);
   legend.getText().getParagraphStyle().setParagraphAlignment(SlidesApp.ParagraphAlignment.START);
@@ -1026,7 +1030,7 @@ function quarterImage_(title, subtitle, rows) {
   bar.getFill().setSolidFill(BLACK);
   bar.getBorder().setTransparent();
   bar.getText().setText('리마크 (Remark)');
-  font(bar.getText().getTextStyle()).setFontSize(8).setBold(true).setForegroundColor(WHITE);
+  font(bar.getText().getTextStyle()).setFontSize(8).setBold(false).setForegroundColor(WHITE);
   y += 15;
   QUARTER_REMARKS.forEach((line, i) => {
     const b = box(`${i + 1}.  ${line}`, M, y, W - 2 * M, 14, 7.5, false, TEXT);
@@ -1072,7 +1076,7 @@ const NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로님|성
 
 // 내년 순서표 사람 설정
 const DRAFT_EXCLUDE = ['이선득', '이선희', '윤석주', '조선희', '윤미정', '이영석', '이명화', '정동찬', '정동환', '정나연'];   // 말씀·기도 모두 빼기
-const FOREIGN_NAMES = ['제니퍼', '크리스', '모니카', '쉬프', '윙크필드', '크럼퍼', '열'];                  // 외국 이름은 뺌 (이름에 '장로'·'자매'가 붙은 선교사님도 자동으로 뺌)
+const FOREIGN_NAMES = ['제니퍼', '크리스', '모니카', '쉬프', '윙크필드', '크럼퍼', '맥아서', '프린시페', '열'];                  // 외국 이름은 뺌 (이름에 '장로'·'자매'가 붙은 선교사님도 자동으로 뺌)
 const DRAFT_NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로|자매|형제|성찬식|방문|\?|[A-Za-z]/;
 // 마지막 말씀 올해 횟수: 숫자 = 그 횟수 / [최소, 최대] = 칸이 남으면 최대까지
 // 여기 없는 분은 마지막 말씀을 안 함. 이름이 명단에 없으면 입력한 그대로 넣고,
@@ -1089,8 +1093,10 @@ const NEW_MEMBERS = [                                           // 새로 추가
 const CHORISTER_PAUSE = { '강경숙': 3 };   // 지휘에서 빼는 분: 이름 → 몇 월까지 (3 = 1분기까지). 그 뒤부터는 다시 지휘
 const RECENT_GAP = 1.0;             // 작년에 최근 맡으신 분은, 평소 주기(52÷작년 횟수)의 이 비율만큼 지난 뒤에야 올해 첫 순서 (클수록 더 뒤로)
 const NEW_MEMBER_CAP = { '고남현': 1 };   // 새로 오신 분 중 횟수를 따로 정할 분: 이름 → 1년에 맡을 횟수 (기도만, 말씀 없음)
-const COUNT_MAP = { 1: 2, 2: 3 };    // 작년 횟수(말씀+기도 합계) → 올해 횟수. 여기 없는 횟수는 그대로 (1번은 2번으로, 2번은 3번으로)
-const COUNT_MAX = 4;                 // 이보다 많이 하던 분은 이 횟수로 줄임 (5번·6번 → 4번)
+const COUNT_MAP = {};                // 작년 횟수(말씀+기도 합계) → 올해 횟수로 일부러 바꾸고 싶을 때만 (예: { 1: 2, 2: 3 }). 비워 두면 작년과 비슷하게
+const COUNT_MAX = 99;                // 이보다 많이 하던 분은 이 횟수로 줄임 (예: 4). 99 = 줄이지 않음
+const FEWER = { '진윤기': 1, '유도연': 1 };   // 작년보다 이만큼 덜 맡길 분 (그래도 최소 1번)
+const ADD_PEOPLE = { '박현민': 2 };   // 작년 기록이 없어도 꼭 넣을 분: 이름 → 1년 횟수 (기도). 작년 기록이 있으면 작년 횟수대로
 const UNTIL_MONTH = { '박현민': 4 };   // 이 분은 이 달(4 = 4월)까지만 순서를 넣음
 const NEW_MEMBER_MIN = 2;           // 새로 추가한 분이 1년에 맡을 최소 횟수 (기도부터 넣음)
 const NEW_HYMN_NTH = 3;             // 매달 몇째 주일에 새로운 찬송가를 부르는지
@@ -1115,9 +1121,9 @@ const FULL_YEAR_ROWS = 40;          // auto 일 때, 작년 탭 주일 줄이 �
  *      - 주기: 작년 마지막으로 맡은 시기부터 같은 간격으로 이어서 배치 (횟수 T번이면 52÷T 주 간격).
  *      - 같은 주에 두 번 안 넣고, 간격이 너무 좁으면 피하고, 한 주에 형제·자매가 섞이게 함.
  *  · 개회기도는 형제님만, 폐회기도는 자매님만 (작년에 반대로 하셨어도 올해는 맞는 쪽으로 바꿔 횟수를 이어 감)
- *  · 횟수 조정: 작년 합계(말씀+기도)가 1번이면 2번, 2번이면 3번으로 늘리고, 5번 이상이면 4번으로 줄임 (COUNT_MAP·COUNT_MAX).
- *      줄일 때는 기도부터 빼고, 늘릴 때는 기도를 더함. 칸 수가 맞도록 많이 하는 분부터 덜고 적게 하는 분부터 더함.
- *      새로 오신 분(NEW_MEMBERS)과 감독단은 이 조정에서 제외.
+ *  · 빈도는 작년과 비슷하게 (1번 하신 분은 1번). 개회기도는 형제님만·폐회기도는 자매님만으로 바뀐 만큼, 칸 수가 맞도록
+ *      많이 하는 분부터 조금 덜고 적게 하는 분부터 조금 더함. FEWER 의 분은 작년보다 덜, ADD_PEOPLE 의 분은 기록이 없어도 넣음.
+ *      (COUNT_MAP·COUNT_MAX 를 채우면 횟수를 일부러 늘리거나 줄일 수도 있음. 새로 오신 분과 감독단은 제외.)
  *  · UNTIL_MONTH 의 분은 그 달까지의 주에만 넣음.
  *  · 칸에 '1보좌 / 최길순'처럼 직책·호칭이 섞여 있거나 여러 분이 적혀 있어도 사람 이름만 뽑아서 각각 셈.
  *  · 마지막 말씀: LAST_QUOTA 에 적은 분만, 적은 횟수대로 (칸이 남으면 비워 두고 날짜 칸에 메모)
@@ -1259,6 +1265,7 @@ function buildYearDraft_(year) {
   area.clearContent();
   area.clearNote();
   sheet.getRange(firstRow, 1, rows.length, COLS).setValues(rows);
+  sheet.getRange(firstRow, 4, rows.length, 8).setFontWeight('normal');   // 사회~폐회기도 이름 칸은 굵게 하지 않음 (작년 탭에서 굵게 되어 있어도 보통 글씨로)
   SpreadsheetApp.flush();
   const dates = sheet.getRange(firstRow, 3, rows.length, 1);
   dates.copyTo(dates, { contentsOnly: true }); // =DATE(…) 수식 → 날짜 값
@@ -1345,7 +1352,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
   // 1) 사람 모으기 + 작년 횟수
   const names = new Set(Object.keys(hist.who));
   if (!useTab) Object.keys(roster).forEach(n => names.add(n));
-  newNames.concat(lastNames).forEach(n => names.add(n));
+  newNames.concat(lastNames).concat(Object.keys(ADD_PEOPLE)).forEach(n => names.add(n));
 
   const skipped = [], unknownGender = [];
   let P = [];
@@ -1375,6 +1382,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
       const prayer = g === 'F' ? 'close' : 'open';
       for (let t = d.talk5 + d.talk10 + d.open + d.close; t < (cap !== undefined ? cap : NEW_MEMBER_MIN); t++) d[prayer]++;
     }
+    if (ADD_PEOPLE[nm] !== undefined && !d.talk5 && !d.talk10 && !d.open && !d.close) d[g === 'F' ? 'close' : 'open'] = ADD_PEOPLE[nm];   // 기록이 없어도 넣을 분
     if (!isLast && !d.talk5 && !d.talk10 && !d.open && !d.close) return;  // 작년에 한 번도 안 한 분은 올해도 없음
     P.push({
       name: nm, g, isNew, isLast, isBishop, c, d, d0: Object.assign({}, d), q: zero(),
@@ -1425,14 +1433,17 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
   P.forEach(p => {
     if (p.blank || p.isNew || p.isBishop) return;                          // 새로 오신 분·감독단은 그대로
     let diff = mapTotal(totalOf(p)) - totalOf(p);
-    while (diff < 0) {
+    const dropOne = () => {                                                // 한 번 덜기: 기도부터, 그다음 말씀
       const pray = ['open', 'close'].filter(r => p.d[r] > 0).sort((a, b) => p.d[b] - p.d[a]);
       const talk = ['talk5', 'talk10'].filter(r => p.d[r] > 0).sort((a, b) => p.d[b] - p.d[a]);
       const r = pray[0] || talk[0];
-      if (!r) break;
-      p.d[r]--; diff++;
-    }
+      if (!r) return false;
+      p.d[r]--;
+      return true;
+    };
+    while (diff < 0 && dropOne()) diff++;
     for (; diff > 0; diff--) p.d[p.g === 'F' ? 'close' : 'open']++;
+    for (let k = 0; k < (FEWER[p.name] || 0) && totalOf(p) > 1; k++) dropOne();   // 진윤기·유도연처럼 줄이기로 한 분
   });
   // 역할별 칸 수에 딱 맞추기: 남으면 합계가 많은 분부터 덜고, 모자라면 합계가 적은 분부터 더함 (5분은 5분 하던 분만, 개회는 형제님만, 폐회는 자매님만)
   ['talk5', 'talk10', 'open', 'close'].forEach(role => {
@@ -1441,7 +1452,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     pinned.forEach(p => { p.q[role] = p.d[role]; });
     const target = Math.max(0, S[role] - pinned.reduce((a, p) => a + p.q[role], 0));
     const byName = (a, b) => (a.name < b.name ? -1 : 1);
-    const can = p => p.d[role] > 0 || ((role === 'open' ? p.g !== 'F' : role === 'close' ? p.g !== 'M' : false) && totalOf(p) < COUNT_MAX);
+    const can = p => !FEWER[p.name] && (p.d[role] > 0 || ((role === 'open' ? p.g !== 'F' : role === 'close' ? p.g !== 'M' : false) && totalOf(p) < COUNT_MAX));   // 줄이기로 한 분은 더하지 않음
     let sum = free.reduce((a, p) => a + p.d[role], 0);
     for (let guard = 0; sum > target && guard < 999; guard++) {
       const c = free.filter(p => p.d[role] > 0).sort((a, b) => totalOf(b) - totalOf(a) || byName(a, b))[0];
@@ -1593,7 +1604,8 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     + `올해 칸 수 / 작년 기준 합계 (배율): `
     + ['talk5', 'talk10', 'open', 'close'].map(role => `${label[role]} ${S[role]}/${demandSum[role]} (×${ratio(role)})`).join(', ')
     + `, 마지막 ${S.last}칸 / 지정 ${demandSum.last}회\n`
-    + `횟수는 일부러 조정했습니다: 합계(말씀+기도) 1번→2번, 2번→3번, ${COUNT_MAX + 1}번 이상→${COUNT_MAX}번 (새로 오신 분·감독단 제외). 배율은 조정 전 합계 기준입니다.\n`
+    + '빈도는 작년과 비슷하게 했습니다. (개회=형제님·폐회=자매님으로 바뀐 만큼과 칸 수에 맞춘 만큼만 조금씩 달라짐)\n'
+    + (Object.keys(FEWER).length ? `덜 맡기기로 한 분: ${Object.keys(FEWER).join(', ')}\n` : '')
     + '맡은 횟수 분포 (말씀+기도 합계): ' + distText + '\n'
     + (useTab ? '' : `⚠ ${prevYear}년 탭에 주일 줄이 ${hist.meetings}개뿐이라 명단 탭의 횟수를 칸 수에 맞춰 늘려 썼습니다. 기록이 칸보다 훨씬 적은 역할(배율이 큰 쪽)은 한 분이 여러 번 맡게 됩니다. ${prevYear}년 1월부터 12월까지 탭에 다 있으면 더 정확해집니다.\n`)
     + `\n` + lines.join('\n')
