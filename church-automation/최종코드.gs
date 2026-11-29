@@ -1071,8 +1071,8 @@ const DRAFT_YEAR = 2027;        // 내년순서표만들기 로 만들 연도
 const NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로님|성찬식|방문|\?/;
 
 // 내년 순서표 사람 설정
-const DRAFT_EXCLUDE = ['이선득', '이선희', '윤석주', '조선희', '정동찬', '정동환', '정나연'];   // 말씀·기도 모두 빼기
-const FOREIGN_NAMES = ['제니퍼', '크리스', '모니카', '쉬프', '윙크필드', '열'];                  // 외국 이름은 뺌 (이름에 '장로'·'자매'가 붙은 선교사님도 자동으로 뺌)
+const DRAFT_EXCLUDE = ['이선득', '이선희', '윤석주', '조선희', '이영석', '이명화', '정동찬', '정동환', '정나연'];   // 말씀·기도 모두 빼기
+const FOREIGN_NAMES = ['제니퍼', '크리스', '모니카', '쉬프', '윙크필드', '크럼퍼', '열'];                  // 외국 이름은 뺌 (이름에 '장로'·'자매'가 붙은 선교사님도 자동으로 뺌)
 const DRAFT_NOT_PERSON_RE = /간증|대회|스테이크|발표|선교사|장로|자매|형제|성찬식|방문|\?|[A-Za-z]/;
 // 마지막 말씀 올해 횟수: 숫자 = 그 횟수 / [최소, 최대] = 칸이 남으면 최대까지
 // 여기 없는 분은 마지막 말씀을 안 함. 이름이 명단에 없으면 입력한 그대로 넣고,
@@ -1086,6 +1086,8 @@ const NEW_MEMBERS = [                                           // 새로 추가
   ['조윤', 'M'], ['임만권', 'M'], ['지준원', 'M'], ['고남현', 'M'],  // M = 형제님
   ['김명희', 'F'], ['서라정', 'F'],                                  // F = 자매님
 ];
+const CHORISTER_PAUSE = { '강경숙': 3 };   // 지휘에서 빼는 분: 이름 → 몇 월까지 (3 = 1분기까지). 그 뒤부터는 다시 지휘
+const RECENT_GAP = 1.0;             // 작년에 최근 맡으신 분은, 평소 주기(52÷작년 횟수)의 이 비율만큼 지난 뒤에야 올해 첫 순서 (클수록 더 뒤로)
 const NEW_MEMBER_MIN = 2;           // 새로 추가한 분이 1년에 맡을 최소 횟수 (기도부터 넣음)
 const NEW_HYMN_NTH = 3;             // 매달 몇째 주일에 새로운 찬송가를 부르는지
 const NEW_HYMN_NAME = '새로운 찬송가'; // 그 주 회중찬송 칸에 적힐 이름
@@ -1096,7 +1098,7 @@ const FULL_YEAR_ROWS = 40;          // auto 일 때, 작년 탭 주일 줄이 �
 /**
  * 규칙
  *  · 사회: 감독단(부름현황 탭의 감독 → 1보좌 → 2보좌) 순서대로
- *  · 지휘: 작년 첫째 주에 가장 많이 한 분 / 그 외 주에 가장 많이 한 분
+ *  · 지휘: 작년 첫째 주에 가장 많이 한 분 / 그 외 주에 가장 많이 한 분 (CHORISTER_PAUSE 의 분은 그 달까지 빼고 다음 분이 대신)
  *  · 반주: 작년 마지막 분기에 가장 많이 한 두 분이 번갈아
  *  · 첫째 주: 금식간증 (말씀 없음, 회중찬송 없음)
  *  · 4·10월 둘째 주: 연차대회 시청 / 3·9월 둘째 주: 스테이크 대회 (날짜 확인 필요)
@@ -1188,7 +1190,9 @@ function buildYearDraft_(year) {
 
     const fast = wk.fast;
     row[3] = wk.social;
-    row[4] = fast ? music.choristerFirst : music.choristerOther;
+    const pickChor = list => list.find(n => !(CHORISTER_PAUSE[n] && month <= CHORISTER_PAUSE[n])) || '';   // 쉬는 분은 건너뛰고 다음 분
+    row[4] = pickChor(fast ? music.choristersFirst : music.choristersOther);
+    if (!row[4]) info.note = '지휘 미정 — 직접 배정';
     row[5] = music.organists.length ? music.organists[w % music.organists.length] : '';
 
     // 말씀 · 기도 (planPeople_ 가 사람별 횟수·주기에 맞춰 짜 둔 것)
@@ -1258,10 +1262,17 @@ function buildYearDraft_(year) {
   merges.forEach(([r, c, nr, nc]) => sheet.getRange(r, c, nr, nc).merge());
   meta.forEach((info, i) => { if (info.note) sheet.getRange(firstRow + i, dateCol + 1).setNote(info.note); });
 
+  if (plan.never.length) {                                  // 작년에 한 번도 부탁받지 않은 분 목록을 탭 맨 아래에
+    const r0 = sheet.getLastRow() + 3;
+    sheet.getRange(r0, 4).setValue(`■ ${year - 1}년에 말씀·기도를 한 번도 부탁받지 않은 분 — ${plan.never.length}명 (와드 청소표 기준)`).setFontWeight('bold');
+    sheet.getRange(r0 + 1, 4, plan.never.length, 2).setValues(plan.never);
+  }
   const fCols = Object.keys(formulaCols).map(c => String.fromCharCode(65 + Number(c))).join(', ') || '없음';
   report_(`[순서표 초안] ${year}년 성찬식 (초안) 탭을 만들었습니다`,
     `${year - 1}년 탭을 복사해서 서식·수식을 그대로 두고 값만 바꿨습니다. (수식을 그대로 넣은 열: ${fCols})\n\n`
-    + `사회: ${bishopric.join(' → ')}\n지휘: 첫째 주 ${music.choristerFirst} / 그 외 ${music.choristerOther}\n반주: ${music.organists.join(', ')} 번갈아\n`
+    + `사회: ${bishopric.join(' → ')}\n지휘: 첫째 주 ${music.choristersFirst.slice(0, 2).join(', ')} / 그 외 ${music.choristersOther.slice(0, 2).join(', ')} (앞 분 우선)\n`
+    + Object.keys(CHORISTER_PAUSE).map(n => `지휘 쉼: ${n} (${CHORISTER_PAUSE[n]}월까지, 그동안은 다음 분이 대신)\n`).join('')
+    + `반주: ${music.organists.join(', ')} 번갈아\n`
     + `매달 ${NEW_HYMN_NTH}째 주일 회중찬송: ${NEW_HYMN_NAME}\n\n`
     + plan.report
     + `\n\n날짜 칸에 메모(오른쪽 위 작은 표시)가 달린 주를 확인하고, 다 고친 뒤 탭 이름을 '${year}년 성찬식'으로 바꾸면 아젠다 자동화가 이 탭을 읽습니다.`,
@@ -1300,6 +1311,7 @@ function yearWeeks_(year, bishopric) {
  *  2) 마지막 말씀은 LAST_QUOTA 에 적은 횟수대로
  *  3) 올해 칸 수에 맞춰 횟수를 정한다 (작년과 칸 수가 같으면 횟수도 그대로)
  *  4) 횟수 T번인 사람은 52÷T 주 간격으로, 작년 마지막 시기 다음부터 이어서 '목표 주'를 잡는다
+ *     (작년 후반에 맡으신 분은 평소 주기가 지난 뒤에야 올해 첫 순서 → 중간·뒤쪽)
  *  5) 목표 주 순서대로 빈 칸에 앉힌 뒤, 같은 주 겹침·너무 좁은 간격·성별 쏠림을 서로 바꿔 가며 고친다
  */
 function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
@@ -1358,6 +1370,29 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     });
   });
 
+  // 와드 청소표에 있는데 작년 한 해 동안 말씀·기도를 한 번도 부탁받지 않은 분 (제외 명단·외국 이름·시트 메모·감독단·초등회 어린이는 뺌)
+  const asked = nm => {
+    const r = roster[nm], c = useTab || !r ? hist.who[nm] : r.c;
+    return !!c && c.talk5 + c.talk10 + c.last + c.open + c.close > 0;
+  };
+  const kids = new Set(namesOf_('초등회_명단'));
+  const never = [], seenNever = new Set();
+  let neverInactive = 0;
+  cleaningNames_().forEach(nm => {
+    if (seenNever.has(nm)) return;
+    seenNever.add(nm);
+    if (asked(nm) || DRAFT_EXCLUDE.includes(nm) || DRAFT_NOT_PERSON_RE.test(nm) || isForeign_(nm)) return;
+    if (memo.hard.includes(nm) || memo.note.includes(nm) || bishopric.includes(nm) || kids.has(nm)) return;
+    const r = roster[nm];
+    if (r && r.status !== '활동') { neverInactive++; return; }
+    const g = genderOf_(nm, r);
+    const tags = [g === 'M' ? '형제' : g === 'F' ? '자매' : '명단에서 못 찾음'];
+    if (newNames.includes(nm)) tags.push('신규 — 올해 배정됨');
+    else if (lastNames.includes(nm)) tags.push('마지막 말씀 지정 — 올해 배정됨');
+    never.push([nm, tags.join(' · ')]);
+  });
+  never.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] < b[0] ? -1 : 1));
+
   // 2) 올해 칸 수에 맞춰 횟수 정하기
   const S = { talk5: 0, talk10: 0, last: 0, open: 0, close: 0 };
   weeks.forEach(wk => {
@@ -1406,6 +1441,13 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     const phase = p.isNew ? rand() * Math.min(interval, 12)                       // 새로 온 분: 첫 번째가 1분기 안
       : p.lastWeek === null ? rand() * interval                                   // 기록이 없으면 아무 데서나
         : ((p.lastWeek % interval) + interval) % interval;                        // 작년 마지막 시기에서 이어서
+    // 작년 후반에 맡으신 분은 평소 주기가 지난 뒤에야 올해 첫 순서 (주기가 길수록 더 뒤로)
+    const realCount = ROLES.reduce((a, role) => a + (p.c[role] || 0), 0);
+    p.minFirst = 0;
+    if (!p.isNew && p.lastWeek !== null && realCount > 0)
+      p.minFirst = Math.min(N - 1, Math.max(0, Math.round(RECENT_GAP * 52 / realCount) - (52 - p.lastWeek)));
+    let t0 = Math.max(phase, p.minFirst);
+    const step = t0 > phase && T > 1 ? Math.min(interval, (N - 1 - t0) / (T - 1)) : interval;   // 뒤로 밀렸으면 간격을 조금 줄여 올해 안에 다 들어가게
     const used = zero();
     for (let k = 0; k < T; k++) {
       let best = null, bd = -1e9;
@@ -1414,7 +1456,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
         if (used[role] < p.q[role] && dv > bd) { bd = dv; best = role; }
       });
       used[best]++;
-      p.tg.push({ role: best, t: phase + k * interval });
+      p.tg.push({ role: best, t: t0 + k * step });
     }
   });
 
@@ -1454,6 +1496,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
       if (g === 0) c += 1000;                                                    // 같은 주에 두 번
       else if (g < p.minGap) c += 15 * (p.minGap - g);                           // 간격이 너무 좁음
     }
+    if (p.minFirst > 0 && ws.length && ws[0] < p.minFirst) c += 12 * (p.minFirst - ws[0]);   // 최근에 맡은 분이 너무 일찍 나오면
     if (p.isNew && !ws.some(w => w <= q1End)) c += 800;                          // 새로 온 분은 1분기 안에
     return c;
   };
@@ -1513,6 +1556,10 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     });
     return `${p.name}${p.isNew ? '(신규)' : ''}: ${parts.join(' · ')}`;
   });
+  const neverReport = `\n\n■ ${prevYear}년에 말씀·기도를 한 번도 부탁받지 않은 분 (와드 청소표 기준, 제외 명단 뺀 ${never.length}명)\n`
+    + (never.length ? never.map(x => `${x[0]} (${x[1]})`).join(', ') : '없음')
+    + (neverInactive ? `\n(활동 상태가 '활동'이 아니라서 뺀 분 ${neverInactive}명)` : '')
+    + `\n초안 탭 맨 아래에도 같은 목록을 적어 두었습니다.`;
   const ratio = role => (demandSum[role] ? (S[role] / demandSum[role]).toFixed(2) : '-');
   const report = `■ 말씀·기도 횟수 (작년 기준 → 올해 배정)\n`
     + `기준 자료: ${useTab ? `${prevYear}년 탭 (주일 ${hist.meetings}줄)` : `장로정원회·상호부조회 탭의 횟수 열 (${prevYear}년 탭에는 주일 ${hist.meetings}줄뿐)`}\n`
@@ -1526,7 +1573,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     + (skipped.length ? `\n\n■ 작년에 맡았지만 올해 뺀 분\n${skipped.join(', ')}` : '')
     + (memo.special.length ? `\n\n■ 시트 아래 '특이사항' 메모 (뺀 것은 아님, 필요하면 DRAFT_EXCLUDE 에 추가)\n${memo.special.join(', ')}` : '')
     + (notes.length ? `\n\n■ 확인해 주세요\n${notes.map(x => '· ' + x).join('\n')}` : '');
-  return { weeks: out, report };
+  return { weeks: out, report: report + neverReport, never };
 }
 
 /** 최대잔여법: 요구 횟수(demands)를 합이 total 이 되도록 정수로 맞춤 — 합이 이미 같으면 그대로 */
@@ -1609,6 +1656,36 @@ function genderOf_(name, rosterEntry) {
   return t === '자매님' ? 'F' : t === '형제님' ? 'M' : '?';
 }
 
+/** 와드 청소표 탭('와드청소표' · '와드 청소표')의 조장·청소조에 적힌 이름들 (쉼표로 나눠 적은 것 포함) */
+function cleaningNames_() {
+  const out = [];
+  ['와드청소표', '와드 청소표'].forEach(tab => {
+    const sheet = source_().getSheetByName(tab);
+    if (!sheet) return;
+    const values = sheet.getDataRange().getValues();
+    const hr = values.findIndex((row, i) => i < 6 && row.some(v => String(v).trim() === '청소조'));
+    if (hr < 0) return;
+    const cols = [];
+    values[hr].forEach((v, c) => { if (['조장', '청소조', '와드식사청소'].includes(String(v).trim())) cols.push(c); });
+    values.slice(hr + 1).forEach(row => cols.forEach(c => String(row[c]).split(/[,\n、\/·]+/).forEach(s => {
+      const nm = s.replace(/\([^)]*\)/g, '').replace(/\s+/g, '').replace(/(자매님|형제님)$/, '');
+      if (/^[가-힣]{2,4}$/.test(nm)) out.push(nm);
+    })));
+  });
+  return out;
+}
+
+/** 탭의 '이름' 열에 적힌 이름들 */
+function namesOf_(tab) {
+  const sheet = source_().getSheetByName(tab);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  const hr = values.findIndex((row, i) => i < 5 && row.some(v => String(v).trim() === '이름'));
+  if (hr < 0) return [];
+  const col = values[hr].findIndex(v => String(v).trim() === '이름');
+  return values.slice(hr + 1).map(row => String(row[col]).trim()).filter(Boolean);
+}
+
 /** 부름현황 탭의 이름들 (이름 확인용) */
 function callingNames_() {
   const sheet = source_().getSheetByName('부름현황');
@@ -1676,8 +1753,8 @@ function musicRule_(prevRows) {
   const chor = r => r.get('지휘')[0] || '';
   const recent = prevRows.filter(r => r.get('반주')[0]).slice(-13);
   return {
-    choristerFirst: mode(prevRows.filter(r => day(r) <= 7).map(chor))[0] || '',
-    choristerOther: mode(prevRows.filter(r => day(r) > 7).map(chor))[0] || '',
+    choristersFirst: mode(prevRows.filter(r => day(r) <= 7).map(chor)),     // 많이 한 순서대로 (쉬는 분이 있으면 다음 분이 대신)
+    choristersOther: mode(prevRows.filter(r => day(r) > 7).map(chor)),
     organists: mode(recent.map(r => r.get('반주')[0])).slice(0, 2),
   };
 }
