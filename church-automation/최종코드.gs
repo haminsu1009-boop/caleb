@@ -10,6 +10,8 @@
  *  · 주제안내_1주뒤 ~ 주제안내_6주뒤     원하는 주의 말씀·기도 부탁 문구만 지금 바로 받기
  *  · 리마인드_이번주 ~ 리마인드_6주뒤    원하는 주의 리마인드 문구만 지금 바로 받기
  *  · 반주표보내기         다음 달 지휘·반주·찬송표 이미지 → 메일
+ *  · 새찬송가안내보내기   (자동) 매달 셋째 주일 며칠 전, 장로정원회·상호부조회 톡방에 올릴 새로운 찬송가 안내 → 메일 + 내 카톡
+ *  · 새찬송가안내_이번주 · 새찬송가안내_다음3째주   새로운 찬송가 안내를 지금 바로 받아 보기
  *  · 순서표보내기_다음분기 · 순서표보내기_이번분기   '주일 예배 순서표' 이미지 → 메일
  *       (자동: 2·5·8·11월 28일에 다음 분기 순서표)
  *  · 내년순서표만들기     감독단 시트에 내년 순서표 초안 탭 (작년 횟수·주기 그대로, 셋째 주 새로운 찬송가)
@@ -59,9 +61,11 @@ function 자동실행설치() {
   ScriptApp.newTrigger('반주표보내기').timeBased().onMonthDay(25).atHour(9).create();
   ScriptApp.newTrigger('분기순서표자동발송').timeBased().onMonthDay(28).atHour(9).create();
   ScriptApp.newTrigger('시트수정반영').forSpreadsheet(fileId_(SOURCE_URL)).onEdit().create();
+  ScriptApp.newTrigger('새찬송가안내보내기').timeBased().everyDays(1).atHour(11).create();
   console.log('예약 완료\n· 매주 월 9시: 이번주아젠다만들기\n· 매주 월 10시: 말씀안내보내기 (메일 + 카톡)\n· 매달 25일 9시: 반주표보내기'
     + '\n· 2·5·8·11월 28일 9시: 다음 분기 주일 예배 순서표'
-    + '\n· 감독단 시트 성찬식 탭 수정 → 그 주 아젠다 칸 바로 반영');
+    + '\n· 감독단 시트 성찬식 탭 수정 → 그 주 아젠다 칸 바로 반영'
+    + '\n· 매일 11시 확인: 매달 셋째 주일 ' + NEW_HYMN_SEND_DAYS_BEFORE + '일 전에 새로운 찬송가 안내');
 }
 
 /** 테스트용: 다음 주일 아젠다를 지금 바로 만들기 (일요일에 실행하면 7일 뒤 주일) */
@@ -350,6 +354,7 @@ function getMeeting_(sunday) {
     talk5: one('5분 말씀'), talk10: one('10분 말씀'), lastSpeaker: one('마지막 연사'),
     openingPrayer: one('개회기도'), closingPrayer: one('폐회기도'),
     hymns: { openingHymn: hymn('개회찬송'), sacramentHymn: hymn('성찬찬송'), restHymn: hymn('회중찬송'), closingHymn: hymn('폐회찬송') },
+    restParts: row.get('회중찬송'),                                  // [번호, 제목] 그대로 (새로운 찬송가 안내용)
   };
   m.special = /대회/.test(m.conducting) ? m.conducting : '';   // 연차대회 · 스테이크 대회 주
   // 금식간증 주: 매달 첫째 주일(1~7일) 또는 시트에 '간증'이라고 적힌 주 → 말씀 순서 없음
@@ -793,6 +798,90 @@ function organistImage_(title, subtitle, header, rows) {
     .getBlob().setName(`${title}.png`);
   DriveApp.getFileById(pres.getId()).setTrashed(true);
   return blob;
+}
+
+// ═══════════════ 새로운 찬송가 안내 (매달 셋째 주) ═══════════════
+
+const NEW_HYMN_SEND_DAYS_BEFORE = 6;     // 새로운 찬송가 주일의 며칠 전에 안내를 받을지 (6 = 그 주 월요일, 3 = 목요일, 7 = 앞 주일)
+const NEW_HYMN_FOLDER = '새로운 찬송가';   // 드라이브 폴더 이름. 안에 '1010 악보.png', '1010 음원.mp3' 처럼 번호로 시작하는 이름으로 넣어 두면 메일에 자동 첨부
+const NEW_HYMN_LINKS = {                  // 찬송가 번호 → 교회 홈페이지/앱의 그 찬송가 링크 (복사해서 붙여넣기)
+  // 1010: 'https://www.churchofjesuschrist.org/…',
+};
+const NEW_HYMN_GROUPS = ['장로정원회 형제님들,', '상호부조회 자매님들,'];   // 톡방마다 첫 인사
+// {날짜} = '11월 21일',  {찬송가} = '1010장 오 놀라우신'  (시트 회중찬송 칸의 번호·제목)
+const NEW_HYMN_TEXT =
+  '이번 주일({날짜}) 성찬식에서 모든 회원들이 연습겸 새로운 찬송가인 \'{찬송가}\' 를 부르려고 합니다.\n\n'
+  + '미리 악보 보고 부르실분들은 제가 보내드리는 링크 들어가시면 됩니다.\n\n'
+  + '당일 화면에도 악보 원본이 비치게 될 예정입니다.';
+
+/** 매일 11시 자동: 오늘 + NEW_HYMN_SEND_DAYS_BEFORE 일이 '매달 셋째 주일'이면 그날 안내를 보냄 (같은 주일은 한 번만) */
+function 새찬송가안내보내기() {
+  const sunday = plusDays_(new Date(), NEW_HYMN_SEND_DAYS_BEFORE);
+  if (sunday.getDay() !== 0 || Math.ceil(sunday.getDate() / 7) !== NEW_HYMN_NTH) return console.log('오늘은 새로운 찬송가 안내 날이 아닙니다.');
+  const props = PropertiesService.getScriptProperties();
+  const key = 'NEWHYMN_SENT_' + fmt_(sunday, 'yyyyMMdd');
+  if (props.getProperty(key)) return console.log('이미 보냈습니다.');
+  sendNewHymn_(sunday);
+  props.setProperty(key, '1');
+}
+
+/** 지금 바로: 이번 주일(일요일이면 오늘)의 새로운 찬송가 안내 */
+function 새찬송가안내_이번주() { sendNewHymn_(upcomingSunday_(new Date())); }
+
+/** 지금 바로: 오늘 이후 처음 오는 '셋째 주일'의 새로운 찬송가 안내 */
+function 새찬송가안내_다음3째주() {
+  let d = upcomingSunday_(new Date());
+  while (Math.ceil(d.getDate() / 7) !== NEW_HYMN_NTH) d = plusDays_(d, 7);
+  sendNewHymn_(d);
+}
+
+function sendNewHymn_(sunday) {
+  const date = fmt_(sunday, 'M월 d일');
+  const m = getMeeting_(sunday);
+  if (!m || m.special || m.fast) return report_(`[새로운 찬송가] ${date} 순서를 확인해 주세요`, `${date} 주일은 시트에 없거나 대회·금식간증 주라서 안내를 만들지 않았습니다.`);
+  const raw = (m.restParts || []).join(' ').trim();
+  const num = (raw.match(/^\d+/) || [''])[0];
+  if (!num) {
+    return report_(`[새로운 찬송가] ${date} 찬송가가 아직 정해지지 않았습니다`,
+      `감독단 시트 ${date} 줄의 회중찬송 칸에 번호와 제목을 적어 주세요. (지금은 '${raw || '비어 있음'}')\n`
+      + `적고 나서 실행 메뉴의 '새찬송가안내_이번주' 또는 '새찬송가안내_다음3째주'를 실행하면 안내를 다시 만들어 드립니다.`);
+  }
+  const hymn = m.hymns.restHymn;                                   // '1010장 오 놀라우신'
+  const link = NEW_HYMN_LINKS[num] || '';
+  const files = newHymnFiles_(num);
+  const texts = NEW_HYMN_GROUPS.map(g => `${g}\n${NEW_HYMN_TEXT.replace('{날짜}', date).replace('{찬송가}', hymn)}`);
+
+  const body = `${date} 주일에 부를 새로운 찬송가 안내입니다. 톡방마다 아래 글을 올리고, 이어서 링크와 악보를 올려 주세요.\n\n`
+    + texts.map((t, i) => `▼ 톡방 ${i + 1}\n\n${t}`).join('\n\n────────────\n\n')
+    + `\n\n────────────\n\n▼ 링크 (글 다음에 따로 올리기)\n`
+    + (link || `(아직 없음 — 교회 음악 앱·홈페이지에서 '${hymn}' 링크를 복사해 코드의 NEW_HYMN_LINKS 에 ${num}: '링크' 로 넣어 주세요)`)
+    + `\n\n▼ 악보·음원 첨부: ${files.blobs.length ? files.blobs.map(b => b.getName()).join(', ') : '없음'}`
+    + (files.blobs.length ? '' : `\n(드라이브에 '${NEW_HYMN_FOLDER}' 폴더를 만들고 '${num} 악보.png', '${num} 음원.mp3' 처럼 번호로 시작하는 이름으로 올려 두면 다음부터 자동으로 첨부됩니다)`)
+    + (files.skipped.length ? `\n(용량이 커서 첨부하지 못한 파일: ${files.skipped.join(', ')} — 드라이브에서 직접 받으세요)` : '');
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: `[새로운 찬송가] ${date} ${hymn} 안내`, body: body, attachments: files.blobs });
+  console.log(body);
+
+  if (!kakaoReady_()) return;
+  texts.forEach(t => kakaoSend_(t, link || 'https://mail.google.com', link ? '찬송가 링크 보기' : '메일에서 악보 보기'));
+}
+
+/** 드라이브 NEW_HYMN_FOLDER 안에서 이름이 그 번호로 시작하는 파일 (메일 첨부 25MB 한도 안에서) */
+function newHymnFiles_(num) {
+  const out = { blobs: [], skipped: [] };
+  const re = new RegExp('^\\s*' + num + '(?!\\d)');
+  const found = [];
+  const folders = DriveApp.getFoldersByName(NEW_HYMN_FOLDER);
+  while (folders.hasNext()) {
+    const files = folders.next().getFiles();
+    while (files.hasNext()) { const f = files.next(); if (re.test(f.getName())) found.push(f); }
+  }
+  let total = 0;
+  found.sort((a, b) => (a.getName() < b.getName() ? -1 : 1)).forEach(f => {
+    if (total + f.getSize() > 24 * 1024 * 1024) return out.skipped.push(f.getName());
+    total += f.getSize();
+    out.blobs.push(f.getBlob().setName(f.getName()));
+  });
+  return out;
 }
 
 // ═══════════════ 분기 '주일 예배 순서표' 이미지 ═══════════════
