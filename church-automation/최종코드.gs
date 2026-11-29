@@ -1088,6 +1088,7 @@ const NEW_MEMBERS = [                                           // 새로 추가
 ];
 const CHORISTER_PAUSE = { '강경숙': 3 };   // 지휘에서 빼는 분: 이름 → 몇 월까지 (3 = 1분기까지). 그 뒤부터는 다시 지휘
 const RECENT_GAP = 1.0;             // 작년에 최근 맡으신 분은, 평소 주기(52÷작년 횟수)의 이 비율만큼 지난 뒤에야 올해 첫 순서 (클수록 더 뒤로)
+const NEW_MEMBER_CAP = { '고남현': 1 };   // 새로 오신 분 중 횟수를 따로 정할 분: 이름 → 1년에 맡을 횟수 (기도만, 말씀 없음)
 const NEW_MEMBER_MIN = 2;           // 새로 추가한 분이 1년에 맡을 최소 횟수 (기도부터 넣음)
 const NEW_HYMN_NTH = 3;             // 매달 몇째 주일에 새로운 찬송가를 부르는지
 const NEW_HYMN_NAME = '새로운 찬송가'; // 그 주 회중찬송 칸에 적힐 이름
@@ -1110,6 +1111,7 @@ const FULL_YEAR_ROWS = 40;          // auto 일 때, 작년 탭 주일 줄이 �
  *      - 올해 칸 수가 작년과 다르면 비율로 늘리거나 줄임 (최대잔여법: 합이 같으면 그대로).
  *      - 주기: 작년 마지막으로 맡은 시기부터 같은 간격으로 이어서 배치 (횟수 T번이면 52÷T 주 간격).
  *      - 같은 주에 두 번 안 넣고, 간격이 너무 좁으면 피하고, 한 주에 형제·자매가 섞이게 함.
+ *  · 개회기도는 형제님만, 폐회기도는 자매님만 (작년에 반대로 하셨어도 올해는 맞는 쪽으로 바꿔 횟수를 이어 감)
  *  · 마지막 말씀: LAST_QUOTA 에 적은 분만, 적은 횟수대로 (칸이 남으면 비워 두고 날짜 칸에 메모)
  *  · 새로 추가한 분(NEW_MEMBERS)은 1분기 안에 먼저 넣음.
  *  · 제외: DRAFT_EXCLUDE · 외국 이름(FOREIGN_NAMES) · 작년 탭 아래 '기도 & 말씀 어렵다고 하신분'과 '참고사항'에 적힌 분
@@ -1342,7 +1344,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
   if (!useTab) Object.keys(roster).forEach(n => names.add(n));
   newNames.concat(lastNames).forEach(n => names.add(n));
 
-  const skipped = [];
+  const skipped = [], unknownGender = [];
   let P = [];
   names.forEach(nm => {
     const r = roster[nm], hs = hist.who[nm];
@@ -1360,10 +1362,19 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
       open: isBishop ? 0 : c.open,
       close: isBishop ? 0 : c.close,
     };
-    if (isNew) for (let t = d.talk5 + d.talk10 + d.open + d.close; t < NEW_MEMBER_MIN; t++) d[d.open <= d.close ? 'open' : 'close']++;
+    const g = genderOf_(nm, r);
+    if (!isBishop && g === 'M') { d.open += d.close; d.close = 0; }       // 개회기도는 형제님만
+    else if (!isBishop && g === 'F') { d.close += d.open; d.open = 0; }   // 폐회기도는 자매님만
+    else if (!isBishop && d.open + d.close > 0) unknownGender.push(nm);
+    if (isNew) {
+      const cap = NEW_MEMBER_CAP[nm];
+      if (cap !== undefined) d.talk5 = d.talk10 = d.open = d.close = 0;   // 정해 준 횟수만큼 기도만
+      const prayer = g === 'F' ? 'close' : 'open';
+      for (let t = d.talk5 + d.talk10 + d.open + d.close; t < (cap !== undefined ? cap : NEW_MEMBER_MIN); t++) d[prayer]++;
+    }
     if (!isLast && !d.talk5 && !d.talk10 && !d.open && !d.close) return;  // 작년에 한 번도 안 한 분은 올해도 없음
     P.push({
-      name: nm, g: genderOf_(nm, r), isNew, isLast, c, d, q: zero(),
+      name: nm, g, isNew, isLast, c, d, q: zero(),
       want: isLast ? lastWant[nm] : null,
       lastWeek: hs && hs.weeks.length ? Math.max.apply(null, hs.weeks) : null,
       tg: [],
@@ -1405,7 +1416,10 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
   ['talk5', 'talk10', 'open', 'close'].forEach(role => {
     const who = P.filter(p => p.d[role] > 0);
     demandSum[role] = who.reduce((a, p) => a + p.d[role], 0);
-    fitQuota_(who.map(p => p.d[role]), S[role]).forEach((q, i) => { who[i].q[role] = q; });
+    const pinned = who.filter(p => p.isNew), free = who.filter(p => !p.isNew);         // 새로 오신 분은 정한 횟수 그대로
+    pinned.forEach(p => { p.q[role] = p.d[role]; });
+    const room = Math.max(0, S[role] - pinned.reduce((a, p) => a + p.q[role], 0));
+    fitQuota_(free.map(p => p.d[role]), room).forEach((q, i) => { free[i].q[role] = q; });
   });
   // 마지막 말씀: 적어 준 횟수대로 (최소부터 채우고, 칸이 남으면 [최소, 최대] 분들을 최대까지 한 번씩 돌려가며)
   const lp = P.filter(p => p.isLast);
@@ -1430,6 +1444,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     P.push({ name: '', blank: true, g: '?', isNew: false, isLast: true, c: zero(), d: zero(), q: Object.assign(zero(), { last: leftover }), want: null, lastWeek: null, tg: [] });
     notes.push(`마지막 말씀 ${leftover}칸은 지정하신 횟수로 다 채우고 남아서 비워 두었습니다 (날짜 칸에 '미정' 메모)`);
   }
+  if (unknownGender.length) notes.push(`성별을 못 찾은 분(${unknownGender.join(', ')})은 개회·폐회기도 모두 가능하게 두었습니다`);
   P = P.filter(p => ROLES.some(role => p.q[role] > 0));
 
   // 3) 목표 주 (주기)
