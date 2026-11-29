@@ -1191,6 +1191,7 @@ const COUNT_MAX = 99;                // 이보다 많이 하던 분은 이 횟�
 const FEWER = { '진윤기': 1, '유도연': 1 };   // 작년보다 이만큼 덜 맡길 분 (그래도 최소 1번)
 const ADD_PEOPLE = { '박현민': 2 };   // 작년 기록이 없어도 꼭 넣을 분: 이름 → 1년 횟수 (기도). 작년 기록이 있으면 작년 횟수대로
 const UNTIL_MONTH = { '박현민': 4 };   // 이 분은 이 달(4 = 4월)까지만 순서를 넣음
+const GENDER_OVERRIDE = {};          // 성별을 직접 알려 줄 분: { '홍연재': 'F', '진윤기': 'M' }  (M = 형제님, F = 자매님). 명단에 없는 분이 많을 때 채우면 개회=형제·폐회=자매가 정확해짐
 const NEW_MEMBER_MIN = 2;           // 새로 추가한 분이 1년에 맡을 최소 횟수 (기도부터 넣음)
 const NEW_HYMN_NTH = 3;             // 매달 몇째 주일에 새로운 찬송가를 부르는지
 const NEW_HYMN_NAME = '새로운 찬송가'; // 그 주 회중찬송 칸에 적힐 이름
@@ -1466,7 +1467,7 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     const why = DRAFT_EXCLUDE.includes(nm) ? '지정'
       : DRAFT_NOT_PERSON_RE.test(nm) || isForeign_(nm) ? '외국 이름·선교사'
         : memoBlocked.has(nm) ? '시트 아래 메모'
-          : r && r.status !== '활동' && !isNew && !isLast ? `명단 상태 ${r.status}` : '';
+          : r && r.status !== '활동' && !isNew && !isLast && ADD_PEOPLE[nm] === undefined && UNTIL_MONTH[nm] === undefined ? `명단 상태 ${r.status}` : '';
     if (why) { if (had) skipped.push(`${nm}(${why})`); return; }
     const d = {                                                         // 올해 맡을 만큼의 '요구 횟수'
       talk5: isBishop ? 0 : c.talk5,                                    // 5분 하던 분은 5분에만
@@ -1557,12 +1558,12 @@ function planPeople_(weeks, prevRows, prevYear, prevTab, bishopric, rand) {
     const can = p => !FEWER[p.name] && (p.d[role] > 0 || ((role === 'open' ? p.g !== 'F' : role === 'close' ? p.g !== 'M' : false) && totalOf(p) < COUNT_MAX));   // 줄이기로 한 분은 더하지 않음
     let sum = free.reduce((a, p) => a + p.d[role], 0);
     for (let guard = 0; sum > target && guard < 999; guard++) {
-      const c = free.filter(p => p.d[role] > 0).sort((a, b) => totalOf(b) - totalOf(a) || byName(a, b))[0];
+      const c = free.filter(p => p.d[role] > 0).sort((a, b) => b.d[role] - a.d[role] || totalOf(b) - totalOf(a) || byName(a, b))[0];   // 그 역할을 가장 많이 맡던 분부터 덜음
       if (!c) break;
       c.d[role]--; sum--;
     }
     for (let guard = 0; sum < target && guard < 999; guard++) {
-      const c = free.filter(can).sort((a, b) => totalOf(a) - totalOf(b) || byName(a, b))[0];
+      const c = free.filter(can).sort((a, b) => (a.d[role] > 0 ? 0 : 1) - (b.d[role] > 0 ? 0 : 1) || a.d[role] - b.d[role] || totalOf(a) - totalOf(b) || byName(a, b))[0];   // 그 역할을 맡던 분들에게 먼저 한 번씩 고르게 더함
       if (!c) break;
       c.d[role]++; sum++;
     }
@@ -1804,9 +1805,48 @@ function rosterInfo_() {
 
 /** 'M'(형제) / 'F'(자매) / '?'(모름) — 명단 탭 → 호칭 명단(청년독신성인 포함) 순서로 */
 function genderOf_(name, rosterEntry) {
+  if (GENDER_OVERRIDE[name]) return GENDER_OVERRIDE[name];
   if (rosterEntry) return rosterEntry.g;
   const t = roster_()[name];
-  return t === '자매님' ? 'F' : t === '형제님' ? 'M' : '?';
+  if (t) return t === '자매님' ? 'F' : t === '형제님' ? 'M' : '?';
+  return guessGender_()[name] || '?';
+}
+
+let GUESS_ = null;
+
+/** 명단에 없는 분의 성별을 다른 탭에서 짐작: 부름현황의 조직(상호부조회·청녀 = 자매 / 장로정원회·감독단 = 형제),
+ *  녹번와드 120명 목표 탭의 묶음(장로정원회·남성 청년성인 = 형제 / 상호부조회·청녀 = 자매). 두 성별로 갈리면 모르는 것으로 둠 */
+function guessGender_() {
+  if (GUESS_) return GUESS_;
+  const seen = {};
+  const add = (raw, g) => {
+    const name = String(raw).replace(/\s*(자매님|형제님)$/, '').replace(/\s+/g, '');
+    if (!g || !/^[가-힣]{2,4}$/.test(name)) return;
+    (seen[name] = seen[name] || {})[g] = 1;
+  };
+  const calling = source_().getSheetByName('부름현황');
+  if (calling) {
+    const v = calling.getDataRange().getValues();
+    const hr = v.findIndex((row, i) => i < 5 && row.some(x => String(x).trim() === '성명'));
+    if (hr >= 0) {
+      const oc = v[hr].findIndex(x => String(x).trim() === '조직명'), nc = v[hr].findIndex(x => String(x).trim() === '성명');
+      let org = '';
+      v.slice(hr + 1).forEach(row => {
+        if (oc >= 0 && String(row[oc]).trim()) org = String(row[oc]).trim();
+        add(row[nc], /상호부조회|청녀/.test(org) ? 'F' : /장로정원회|감독단|대제사/.test(org) ? 'M' : '');
+      });
+    }
+  }
+  const goal = source_().getSheetByName('녹번와드 120명 목표');
+  if (goal) {
+    const v = goal.getDataRange().getValues();
+    let label = '';
+    const groups = v[0].map(x => { if (String(x).trim()) label = String(x).trim(); return label; });
+    v.slice(2).forEach(row => row.forEach((x, c) => add(x, /상호부조회|청녀/.test(groups[c] || '') ? 'F' : /장로정원회|남성/.test(groups[c] || '') ? 'M' : '')));
+  }
+  GUESS_ = {};
+  Object.keys(seen).forEach(n => { const g = Object.keys(seen[n]); if (g.length === 1) GUESS_[n] = g[0]; });
+  return GUESS_;
 }
 
 /** 부름현황 탭의 이름들 (이름 확인용) */
