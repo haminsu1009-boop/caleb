@@ -12,8 +12,12 @@
  *  · 반주표보내기         다음 달 지휘·반주·찬송표 이미지 → 메일
  *  · 새찬송가안내보내기   (자동) 매달 셋째 주일 며칠 전, 장로정원회·상호부조회 톡방에 올릴 새로운 찬송가 안내 → 메일 + 내 카톡
  *  · 새찬송가안내_이번주 · 새찬송가안내_다음3째주   새로운 찬송가 안내를 지금 바로 받아 보기
+ *       (악보 PDF·음원·링크는 교회 홈페이지에서 번호로 자동으로 찾아 첨부)
+ *  · 찬송가파일받기       HYMN_LOOKUP 번호의 악보 PDF·음원·링크를 메일로 받기
  *  · 순서표보내기_다음분기 · 순서표보내기_이번분기   '주일 예배 순서표' 이미지 → 메일
  *       (자동: 2·5·8·11월 28일에 다음 분기 순서표)
+ *  · 순서표보내기_다음2개월 · 순서표보내기_이번2개월   2개월 단위 '주일 예배 순서표' 이미지 → 메일
+ *       (자동: 1·3·5·7·9·11월 28일에 다음 2개월 순서표 — 예: 11월 28일 → 다음 해 1~2월)
  *  · 내년순서표만들기     감독단 시트에 내년 순서표 초안 탭 (작년 횟수·주기 그대로, 셋째 주 새로운 찬송가)
  *  · 카톡로그인주소 → 카톡연결   카카오톡 '나에게 보내기' 연결 (처음 한 번)
  */
@@ -60,10 +64,12 @@ function 자동실행설치() {
   ScriptApp.newTrigger('말씀안내보내기').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(10).create();
   ScriptApp.newTrigger('반주표보내기').timeBased().onMonthDay(25).atHour(9).create();
   ScriptApp.newTrigger('분기순서표자동발송').timeBased().onMonthDay(28).atHour(9).create();
+  ScriptApp.newTrigger('두달순서표자동발송').timeBased().onMonthDay(28).atHour(9).create();
   ScriptApp.newTrigger('시트수정반영').forSpreadsheet(fileId_(SOURCE_URL)).onEdit().create();
   ScriptApp.newTrigger('새찬송가안내보내기').timeBased().everyDays(1).atHour(11).create();
   console.log('예약 완료\n· 매주 월 9시: 이번주아젠다만들기\n· 매주 월 10시: 말씀안내보내기 (메일 + 카톡)\n· 매달 25일 9시: 반주표보내기'
     + '\n· 2·5·8·11월 28일 9시: 다음 분기 주일 예배 순서표'
+    + '\n· 1·3·5·7·9·11월 28일 9시: 다음 2개월 주일 예배 순서표'
     + '\n· 감독단 시트 성찬식 탭 수정 → 그 주 아젠다 칸 바로 반영'
     + '\n· 매일 11시 확인: 매달 셋째 주일 ' + NEW_HYMN_SEND_DAYS_BEFORE + '일 전에 새로운 찬송가 안내');
 }
@@ -852,22 +858,81 @@ function sendNewHymn_(sunday) {
       + `적고 나서 실행 메뉴의 '새찬송가안내_이번주' 또는 '새찬송가안내_다음3째주'를 실행하면 안내를 다시 만들어 드립니다.`);
   }
   const hymn = m.hymns.restHymn;                                   // '1010장 오 놀라우신'
-  const link = NEW_HYMN_LINKS[num] || '';
-  const files = newHymnFiles_(num);
+  const drive = newHymnFiles_(num);                                // 드라이브 폴더에 올려 둔 파일이 있으면 그것을 우선
+  let site = null, siteNote = '';
+  try { site = hymnFromSite_(num, (m.restParts || [])[1] || ''); } catch (e) { siteNote = `교회 홈페이지에서 자동으로 받지 못했습니다 (${e.message})`; }
+  const link = NEW_HYMN_LINKS[num] || (site ? site.link : '');      // 링크도 직접 적은 것이 없으면 홈페이지 주소를 씀
+  const files = drive.blobs.length ? drive : { blobs: site ? site.blobs : [], skipped: drive.skipped };
   const texts = NEW_HYMN_GROUPS.map(g => `${g}\n${NEW_HYMN_TEXT.replace('{날짜}', date).replace('{찬송가}', hymn)}`);
 
   const body = `${date} 주일에 부를 새로운 찬송가 안내입니다. 톡방마다 아래 글을 올리고, 이어서 링크와 악보를 올려 주세요.\n\n`
     + texts.map((t, i) => `▼ 톡방 ${i + 1}\n\n${t}`).join('\n\n────────────\n\n')
     + `\n\n────────────\n\n▼ 링크 (글 다음에 따로 올리기)\n`
-    + (link || `(아직 없음 — 교회 음악 앱·홈페이지에서 '${hymn}' 링크를 복사해 코드의 NEW_HYMN_LINKS 에 ${num}: '링크' 로 넣어 주세요)`)
+    + (link || `(홈페이지에서 곡을 찾지 못했습니다 — 교회 음악 앱·홈페이지에서 '${hymn}' 링크를 복사해 코드의 NEW_HYMN_LINKS 에 ${num}: '링크' 로 넣어 주세요)`)
     + `\n\n▼ 악보·음원 첨부: ${files.blobs.length ? files.blobs.map(b => b.getName()).join(', ') : '없음'}`
     + (files.blobs.length ? '' : `\n(드라이브에 '${NEW_HYMN_FOLDER}' 폴더를 만들고 '${num} 악보.png', '${num} 음원.mp3' 처럼 번호로 시작하는 이름으로 올려 두면 다음부터 자동으로 첨부됩니다)`)
-    + (files.skipped.length ? `\n(용량이 커서 첨부하지 못한 파일: ${files.skipped.join(', ')} — 드라이브에서 직접 받으세요)` : '');
+    + (files.skipped.length ? `\n(용량이 커서 첨부하지 못한 파일: ${files.skipped.join(', ')} — 드라이브에서 직접 받으세요)` : '')
+    + (site && !drive.blobs.length && files.blobs.length ? `\n(교회 홈페이지에서 자동으로 받은 파일입니다. 악보는 PDF이니 사진으로 올리시려면 화면을 캡처하세요)` : '')
+    + (site && site.title && site.title.replace(/\s+/g, '') !== String((m.restParts || [])[1] || '').replace(/\s+/g, '') ? `\n(홈페이지의 곡 이름: ${num}장 ${site.title} — 시트의 제목과 다르면 시트를 고쳐 주세요)` : '')
+    + (siteNote ? `\n(${siteNote})` : '');
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: `[새로운 찬송가] ${date} ${hymn} 안내`, body: body, attachments: files.blobs });
   console.log(body);
 
   if (!kakaoReady_()) return;
   texts.forEach(t => kakaoSend_(t, link || 'https://mail.google.com', link ? '찬송가 링크 보기' : '메일에서 악보 보기'));
+}
+
+// ───────── 교회 홈페이지에서 찬송가 악보·음원 자동으로 받기 ─────────
+const HYMN_API = 'https://www.churchofjesuschrist.org/study/api/v3/language-pages/type/content?lang=kor&uri=/music/hymns-for-home-and-church';
+const HYMN_PAGE = 'https://www.churchofjesuschrist.org/study/music/hymns-for-home-and-church/';
+const HYMN_LOOKUP = 1207;            // 찬송가파일받기 로 받아 볼 찬송가 번호 (새 찬송가 1001번부터)
+
+/** 번호로 홈페이지의 곡을 찾아 { link, title, blobs: [악보 PDF, 한국어 회중 음원] } 를 돌려줌 (못 찾으면 오류)
+ *  곡 목록(색인)을 열고 → 곡마다 페이지를 열어 '곡 번호'가 같은 곡을 찾음 (한 번 찾으면 번호↔주소를 기억해 둠) */
+function hymnFromSite_(num, sheetTitle) {
+  const props = PropertiesService.getScriptProperties();
+  const get = url => {
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (res.getResponseCode() !== 200) throw new Error(`홈페이지 응답 ${res.getResponseCode()}`);
+    return res;
+  };
+  const numberOf = song => ((String(song.content.body).match(/class="song-number"[^>]*>\s*(\d+)/) || [])[1]) || '';
+  let slug = props.getProperty('HYMN_SLUG_' + num), song = null;
+  if (slug) song = JSON.parse(get(`${HYMN_API}/${slug}`).getContentText());
+  if (!song) {
+    const body = JSON.parse(get(HYMN_API).getContentText()).content.body;
+    const items = Array.from(String(body).matchAll(/href="\/study\/music\/hymns-for-home-and-church\/([^"?\/]+)\?lang=kor"[^>]*>([\s\S]*?)<\/a>/g))
+      .map(m => ({ slug: m[1], title: m[2].replace(/<[^>]+>/g, '').trim() }));
+    const norm = s => String(s).replace(/\s+/g, '');
+    items.sort((a, b) => (norm(b.title) === norm(sheetTitle)) - (norm(a.title) === norm(sheetTitle)));   // 시트 제목과 같은 곡부터
+    for (let i = 0; i < items.length && !song; i += 24) {                                                     // 24곡씩 한꺼번에 열어 봄
+      const part = items.slice(i, i + 24);
+      const res = UrlFetchApp.fetchAll(part.map(x => ({ url: `${HYMN_API}/${x.slug}`, muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } })));
+      res.forEach((r, k) => {
+        if (song || r.getResponseCode() !== 200) return;
+        const s = JSON.parse(r.getContentText());
+        if (numberOf(s) === String(num)) { song = s; slug = part[k].slug; }
+      });
+    }
+    if (!song) throw new Error(`새 찬송가에서 ${num}번을 찾지 못했습니다`);
+    props.setProperty('HYMN_SLUG_' + num, slug);
+  }
+  const meta = song.meta || {};
+  const pdfUrl = (meta.sheetMusicPdf && meta.sheetMusicPdf.source) || (meta.pdf && meta.pdf.source) || '';
+  const audios = meta.audio || [];
+  const vocal = audios.find(a => a.variant === 'AUDIO_VOCAL_CONGREGATION') || audios.find(a => /VOCAL/.test(a.variant || ''));
+  const blobs = [];
+  if (pdfUrl) blobs.push(get(pdfUrl).getBlob().setName(`${num} 악보.pdf`));
+  if (vocal) blobs.push(get(vocal.mediaUrl).getBlob().setName(`${num} 음원.m4a`));
+  return { link: `${HYMN_PAGE}${slug}?lang=kor`, title: meta.title || '', blobs };
+}
+
+/** 위쪽 HYMN_LOOKUP 의 번호를 바꾼 뒤 실행 → 그 찬송가의 악보 PDF·음원·링크를 메일로 받기 */
+function 찬송가파일받기() {
+  const song = hymnFromSite_(String(HYMN_LOOKUP), '');
+  const body = `${HYMN_LOOKUP}장 ${song.title} — 악보 PDF와 한국어 음원을 첨부했습니다.\n링크: ${song.link}\n\n(첨부: ${song.blobs.map(b => b.getName()).join(', ') || '없음'})`;
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: `[찬송가 파일] ${HYMN_LOOKUP}장 ${song.title}`, body: body, attachments: song.blobs });
+  console.log(body);
 }
 
 /** 드라이브 NEW_HYMN_FOLDER 안에서 이름이 그 번호로 시작하는 파일 (메일 첨부 25MB 한도 안에서) */
@@ -908,14 +973,39 @@ function 분기순서표자동발송() {
 function 순서표보내기_다음분기() { sendQuarter_(1); }
 function 순서표보내기_이번분기() { sendQuarter_(0); }
 
+/** 2개월 단위 순서표: 1~2월, 3~4월, 5~6월, 7~8월, 9~10월, 11~12월 */
+const BIMONTH_SEND_MONTHS = [1, 3, 5, 7, 9, 11];   // 이 달 28일에 다음 2개월 순서표를 보냄 (예: 11월 28일 → 다음 해 1~2월)
+
+/** 매달 28일 자동 실행 → 1·3·5·7·9·11월에만 다음 2개월 순서표 발송 */
+function 두달순서표자동발송() {
+  const now = new Date();
+  if (BIMONTH_SEND_MONTHS.includes(now.getMonth() + 1)) 순서표보내기_다음2개월();
+}
+
+function 순서표보내기_다음2개월() { sendBimonth_(1); }
+function 순서표보내기_이번2개월() { sendBimonth_(0); }
+
+/** offset 0 = 이번 2개월, 1 = 다음 2개월 */
+function sendBimonth_(offset) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), Math.floor(now.getMonth() / 2) * 2 + offset * 2, 1);   // 2개월 구간 첫날 (12월 넘어가면 자동으로 다음 해)
+  const end = new Date(start.getFullYear(), start.getMonth() + 2, 0);                               // 구간 마지막 날
+  sendPeriod_(start, end, '2개월');
+}
+
 /** offset 0 = 이번 분기, 1 = 다음 분기 */
 function sendQuarter_(offset) {
   const now = new Date();
   const q = Math.floor(now.getMonth() / 3) + offset;
   const start = new Date(now.getFullYear(), q * 3, 1);          // 분기 첫날 (12월 넘어가면 자동으로 다음 해)
   const end = new Date(start.getFullYear(), start.getMonth() + 3, 0); // 분기 마지막 날
+  sendPeriod_(start, end, '분기');
+}
+
+/** start ~ end 사이 주일 순서표 이미지를 만들어 메일로 보냄 (분기·2개월 공통) */
+function sendPeriod_(start, end, kind) {
   const rows = quarterRows_(start, end);
-  if (!rows.length) return report_('[순서표] 보낼 주가 없습니다', `${fmt_(start, 'yyyy년 M월')} 분기 주일을 시트에서 찾지 못했습니다.`);
+  if (!rows.length) return report_('[순서표] 보낼 주가 없습니다', `${fmt_(start, 'yyyy년 M월')} ${kind} 주일을 시트에서 찾지 못했습니다.`);
 
   const first = rows[0].sunday, last = rows[rows.length - 1].sunday;
   const subtitle = `${fmt_(first, 'yyyy년 M월 d일')} ~ ${fmt_(last, first.getFullYear() === last.getFullYear() ? 'M월 d일' : 'yyyy년 M월 d일')}`;
@@ -991,10 +1081,12 @@ function quarterImage_(title, subtitle, rows) {
   slide = pres.getSlides()[0];
   const t = slide.getTables()[0];
   const paint = (cell, value, bg, color, bold, size) => {
-    const txt = cell.getText();
-    txt.setText(value);
-    font(txt.getTextStyle()).setFontSize(size).setBold(bold).setForegroundColor(color);
-    txt.getParagraphStyle().setParagraphAlignment(CENTER);
+    if (value !== '') {                                      // 빈 칸은 글자 꾸미기를 건너뜀 (글자가 없는 칸을 꾸미면 'has no text' 오류)
+      const txt = cell.getText();
+      txt.setText(value);
+      font(txt.getTextStyle()).setFontSize(size).setBold(bold).setForegroundColor(color);
+      txt.getParagraphStyle().setParagraphAlignment(CENTER);
+    }
     cell.setContentAlignment(MIDDLE);
     cell.getFill().setSolidFill(bg);
   };
