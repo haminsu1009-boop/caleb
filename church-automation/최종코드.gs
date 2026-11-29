@@ -1244,6 +1244,14 @@ function buildYearDraft_(year) {
     meta.push(info);
   });
 
+  // 마지막 점검: 완성된 표(사회~폐회기도 칸)에 빼기로 한 분이 들어갔는지
+  const leaked = [];
+  rows.forEach((row, i) => {
+    for (let c = 3; c <= 10; c++) splitNames_(row[c]).forEach(n => {
+      if (DRAFT_EXCLUDE.includes(n) || isForeign_(n)) leaked.push(`${fmt_(sundayOf_(year, i), 'M/d')} ${n}`);
+    });
+  });
+
   // 년도·분기 칸 (작년처럼 병합)
   rows[0][0] = year;
   merges.push([firstRow, 1, rows.length, 1]);
@@ -1287,6 +1295,7 @@ function buildYearDraft_(year) {
     + `반주: ${music.organists.join(', ')} 번갈아\n`
     + `매달 ${NEW_HYMN_NTH}째 주일 회중찬송: ${NEW_HYMN_NAME}\n\n`
     + plan.report
+    + (leaked.length ? `\n\n⚠ 빼기로 한 분이 표에 들어가 있습니다. 직접 지워 주세요: ${leaked.join(', ')}` : `\n\n빼기로 한 분 점검: 표에 없음 (DRAFT_EXCLUDE ${DRAFT_EXCLUDE.length}명 + 외국 이름 ${FOREIGN_NAMES.length}개)`)
     + `\n\n날짜 칸에 메모(오른쪽 위 작은 표시)가 달린 주를 확인하고, 다 고친 뒤 탭 이름을 '${year}년 성찬식'으로 바꾸면 아젠다 자동화가 이 탭을 읽습니다.`,
     `${ss.getUrl()}#gid=${sheet.getSheetId()}`);
 }
@@ -1767,7 +1776,9 @@ function bishopric_() {
 function musicRule_(prevRows) {
   const mode = list => {
     const n = {};
-    list.filter(v => v && !NOT_PERSON_RE.test(v)).forEach(v => (n[v] = (n[v] || 0) + 1));
+    list.filter(v => v && !NOT_PERSON_RE.test(v)).forEach(raw => splitNames_(raw)       // '쉬프 자매님' → 쉬프
+      .filter(v => !DRAFT_EXCLUDE.includes(v) && !isForeign_(v))                          // 빼기로 한 분·외국 이름은 지휘·반주에서도 뺌
+      .forEach(v => (n[v] = (n[v] || 0) + 1)));
     return Object.keys(n).sort((a, b) => n[b] - n[a]);
   };
   const day = r => Number(r.md.slice(3));
