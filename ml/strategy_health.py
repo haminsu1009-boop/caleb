@@ -121,7 +121,11 @@ def main():
         o, h, l, c = (g[k].astype(float).values for k in ("open", "high", "low", "close"))
         L += [to_up(t) for t in sim(o, h, l, c, g["datetime"].values,
                                     ma, th, hd, fr, ou, S.STOP_PCT, sym=s, step=st)]
-    Sh, Dv = UP.make_short(W), UP.make_div(Dd)
+    import ml.short_take_profit as _K
+    from bot.oversold import modules as _MOD
+    # 숏은 실거래와 같은 규칙(손절 +40%·트레일 25/12, 2026-11-23~)
+    Sh = _K.make_short2(W, trail=(_MOD.SHORT_TRAIL_ARM, _MOD.SHORT_TRAIL_BACK), stop=_MOD.SHORT_STOP)
+    Dv = UP.make_div(Dd)
     cut = lambda X: [t for t in X if t["dt"] >= T0]
     L, Sh, Dv = cut(L), cut(Sh), cut(Dv)
 
@@ -178,7 +182,10 @@ def main():
     BS = bear_series(btc, REG.AUTO_BEAR_ON, REG.AUTO_BEAR_OFF, REG.AUTO_BEAR_N)
     from ml.crash_window import crash_hits, in_window
     hits = crash_hits(G["BTCUSDT"].set_index("datetime")["close"].astype(float))
-    tr = [dict(t, kind="longb") if (is_on(BS, t["dt"]) or in_window(hits, t["dt"])) else t
+    def mid(ts):   # 횡보·약상승(BTC 60일 -5% 초과~+10% 이하, 전날 종가) → 새 롱 2배 (2026-12-01~)
+        i = btc.index.searchsorted(pd.Timestamp(ts), side="right") - 2
+        return i >= 60 and REG.mid_regime((btc.iloc[i] / btc.iloc[i - 60] - 1) * 100)
+    tr = [dict(t, kind="longb") if (is_on(BS, t["dt"]) or in_window(hits, t["dt"]) or mid(t["dt"])) else t
           for t in L] + Sh + Dv
     pt = dict(PT, longb=PT["long"]); lv = dict(LV, longb=2.0)
     fin, mdd, got, curve = taken(tr, pt, lv)
@@ -192,7 +199,7 @@ def main():
         pct = float((w < yr).mean() * 100)
         dd_now = 1 - c.iloc[-1] / c.max()
         lines.append("")
-        lines.append(f"지갑 백테스트(4배·폭락장/급락 2배): 최근 90일 {(q90-1)*100:+.0f}% · "
+        lines.append(f"지갑 백테스트(4배·폭락장/급락/횡보 2배): 최근 90일 {(q90-1)*100:+.0f}% · "
                      f"최근 1년 {(yr-1)*100:+.0f}% (과거 1년 구간 중 하위 {pct:.0f}%)")
         lines.append(f"  2019~ {fin:.1f}배 · 최대낙폭 {mdd*100:.0f}% · 지금 고점 대비 -{dd_now*100:.0f}%")
         if pct < 5:
