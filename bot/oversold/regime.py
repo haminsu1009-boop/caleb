@@ -97,6 +97,21 @@ def crash_drop(closes) -> float | None:
     return (w[-1] / max(w) - 1) * 100
 
 
+# ── 횡보·약상승 2배 (ml/regime_leverage.py, 2026-12-01 사용자 지시) ──────────
+# BTC 60일 수익률(전날 확정 종가)이 -5% 초과 ~ +10% 이하이면 새 롱도 2배(증거금 1.5% 그대로).
+# 이 구간 진입 롱이 가장 약했다(가격 +1.9~2.5%, 4배 강제청산 10~12%; 폭락장 1.3%·강세장 3.0%).
+#   (2017~, 실거래 규칙) 34.0배·곡선낙폭 24.9%·1년손실 8.5%·2024~ 5.69배
+#                     → 41.0배·21.9%·3.5%·5.71배. 경계 7가지 모두 개선.
+MID_LO, MID_HI = -5.0, 10.0
+
+
+def mid_regime(r60) -> bool:
+    """횡보·약상승 구간이면 True. 값을 모르면 False(지금 규칙 그대로)."""
+    if r60 is None or r60 != r60:
+        return False
+    return MID_LO < float(r60) <= MID_HI
+
+
 def auto_bear_update(prev_on: bool, r60: float) -> bool:
     """BTC 60일 수익률(%)로 자동 폭락장 상태를 갱신한다."""
     if r60 != r60:          # NaN

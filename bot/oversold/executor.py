@@ -1161,14 +1161,26 @@ class Trader:
             log.warning("자동 폭락장 판단 실패 — 어제 상태를 쓴다: %s", e)
             return bool(ab.get("on"))
         prev = bool(ab.get("on"))
+        prev_mid = REG.mid_regime(ab.get("r60"))
         on = REG.auto_bear_update(prev, r60)
         ab.update(on=on, day=today, r60=round(float(r60), 2))
+        mid = REG.mid_regime(r60)
+        if mid != prev_mid and not on:
+            msg = (f"ℹ️ 횡보·약상승 구간 (BTC 60일 {r60:+.1f}%) — 새 롱은 {self.cfg.bear_leverage:g}배로 들어갑니다."
+                   if mid else f"ℹ️ 횡보·약상승 구간 벗어남 (BTC 60일 {r60:+.1f}%) — 새 롱은 다시 {self.cfg.leverage:g}배.")
+            log.warning(msg); notify(msg)
         if on != prev:
             msg = (f"⚠️ 자동 폭락장 진입 — BTC 60일 {r60:+.1f}%. 새 롱은 {self.cfg.bear_leverage:g}배로 들어갑니다."
                    if on else f"✅ 자동 폭락장 해제 — BTC 60일 {r60:+.1f}%. 새 롱은 다시 {self.cfg.leverage:g}배.")
             log.warning(msg); notify(msg)
         save_state(self.st)
         return on
+
+    def _long_leverage(self, bear_on: bool, crash_on: bool) -> tuple:
+        """새 롱 배율과 횡보·약상승 여부. 폭락장·급락 창·횡보·약상승 중 하나면 낮은 배율(2배)."""
+        mid_on = bool(self.cfg.bear_leverage) and REG.mid_regime(self.st.get("auto_bear", {}).get("r60"))
+        low = bear_on or crash_on or mid_on
+        return (self.cfg.bear_leverage if low else self.cfg.leverage), mid_on
 
     def _update_crash_window(self, now_ms: int) -> bool:
         """BTC 4시간봉으로 급락을 감지하고, 3일 창 안이면 True."""
@@ -1222,7 +1234,10 @@ class Trader:
         self._manage_shorts()
         bear_on = self._update_auto_bear()
         crash_on = self._update_crash_window(now_ms)
-        long_lev = self.cfg.bear_leverage if (bear_on or crash_on) else self.cfg.leverage
+        long_lev, mid_on = self._long_leverage(bear_on, crash_on)
+        if mid_on and not bear_on:
+            log.info("  횡보·약상승 구간 (BTC 60일 %+.1f%%) — 새 롱 %g배",
+                     self.st["auto_bear"].get("r60") or 0, long_lev)
         if bear_on:
             log.info("  자동 폭락장 (BTC 60일 %+.1f%%) — 새 롱 %g배",
                      self.st["auto_bear"].get("r60") or 0, long_lev)
