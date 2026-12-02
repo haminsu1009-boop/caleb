@@ -1340,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── 공지사항 ── */
         'notice.col.num':'번호','notice.col.title':'제목','notice.col.category':'구분','notice.col.date':'등록일','notice.col.views':'조회',
         'notice.tag.notice':'공지','notice.tag.general':'일반','notice.pagination.prev':'이전','notice.pagination.next':'다음',
-        'notice.total':'총 <strong>12</strong>건의 게시물이 있습니다.',
+        'notice.total':'총 <strong>13</strong>건의 게시물이 있습니다.',
         'notice.news1':'해상 컨테이너 운임 2주 연속 하락…성수기 종료로 수요 둔화',
         'notice.news2':'한·아프리카, 물류·에너지 인프라 협력 확대 논의',
         'notice.news3':'EU, 11월 1일부터 소액물품 통관 수수료 신설 예정…수출기업 영향 주시 필요',
@@ -1352,12 +1352,13 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news10':'평택항 노사 갈등으로 컨테이너 반출 지연…물류 차질 확산',
         'notice.news11':'인천항만공사, 중동 리스크에 중앙아시아 경유 수출 물류망 재편',
         'notice.news12':'관세청, 중소기업 대상 \'온라인 수출 아카데미\' 개설…통관·FTA 교육 지원',
-        'notice.news13':'11월 수출 1216억 달러, 월간 사상 최대…반도체 630억 달러 <span class="new-badge">NEW</span>',
+        'notice.news13':'11월 수출 1216억 달러, 월간 사상 최대…반도체 630억 달러',
+        'notice.news14':'부산항발 해상운임(KCCI) 3주 연속 하락…4303p, 북미 노선 약세 <span class="new-badge">NEW</span>',
         /* ── 홈 최근소식 미리보기 ── */
         'home.news.title':'최근 물류 동향','home.news.more':'더 많은 소식 보기',
-        'home.news.item1':'11월 수출 1216억 달러, 월간 사상 최대…반도체 630억 달러<span class="news-new">NEW</span>',
-        'home.news.item2':'관세청, 중소기업 대상 \'온라인 수출 아카데미\' 개설…통관·FTA 교육 지원',
-        'home.news.item3':'인천항만공사, 중동 리스크에 중앙아시아 경유 수출 물류망 재편',
+        'home.news.item1':'부산항발 해상운임(KCCI) 3주 연속 하락…4303p, 북미 노선 약세<span class="news-new">NEW</span>',
+        'home.news.item2':'11월 수출 1216억 달러, 월간 사상 최대…반도체 630억 달러',
+        'home.news.item3':'관세청, 중소기업 대상 \'온라인 수출 아카데미\' 개설…통관·FTA 교육 지원',
         /* ── 서비스 페이지 중간 CTA ── */
         'sea.midcta.btn':'해상운송 서비스로 견적받기','air.midcta.btn':'항공운송 서비스로 견적받기',
         'land.midcta.btn':'육상운송 서비스로 견적받기','rail.midcta.btn':'철송 서비스로 견적받기',
@@ -1741,7 +1742,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── Notice ── */
         'notice.col.num':'No.','notice.col.title':'Title','notice.col.category':'Category','notice.col.date':'Date','notice.col.views':'Views',
         'notice.tag.notice':'Notice','notice.tag.general':'General','notice.pagination.prev':'Prev','notice.pagination.next':'Next',
-        'notice.total':'Total <strong>12</strong> posts',
+        'notice.total':'Total <strong>13</strong> posts',
         'notice.news1':'Container Freight Rates Fall for Second Straight Week as Peak Season Ends',
         'notice.news2':'Korea and Africa Discuss Expanding Logistics and Energy Infrastructure Cooperation',
         'notice.news3':'EU to Introduce New Customs Handling Fee for Low-Value Shipments from November 1',
@@ -1753,12 +1754,13 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news10':'Labor Dispute at Pyeongtaek Port Delays Container Pickup, Disrupting Logistics',
         'notice.news11':'Incheon Port Authority Reroutes Export Logistics via Central Asia Amid Middle East Risk',
         'notice.news12':'Korea Customs Launches Online Export Academy for SMEs, Offering Customs and FTA Training',
-        'notice.news13':'November Exports Hit All-Time Monthly High of $121.6B, Semiconductors Reach $63B <span class="new-badge">NEW</span>',
+        'notice.news13':'November Exports Hit All-Time Monthly High of $121.6B, Semiconductors Reach $63B',
+        'notice.news14':'Busan-Origin Container Freight Index (KCCI) Falls for Third Straight Week to 4,303, Driven by Weak North America Routes <span class="new-badge">NEW</span>',
         /* ── Home Recent News Preview ── */
         'home.news.title':'Recent Logistics Trends','home.news.more':'See More News',
-        'home.news.item1':'November Exports Hit All-Time Monthly High of $121.6B, Semiconductors Reach $63B<span class="news-new">NEW</span>',
-        'home.news.item2':'Korea Customs Launches Online Export Academy for SMEs, Offering Customs and FTA Training',
-        'home.news.item3':'Incheon Port Authority Reroutes Export Logistics via Central Asia Amid Middle East Risk',
+        'home.news.item1':'Busan-Origin Container Freight Index (KCCI) Falls for Third Straight Week to 4,303, Driven by Weak North America Routes<span class="news-new">NEW</span>',
+        'home.news.item2':'November Exports Hit All-Time Monthly High of $121.6B, Semiconductors Reach $63B',
+        'home.news.item3':'Korea Customs Launches Online Export Academy for SMEs, Offering Customs and FTA Training',
         /* ── Service Page Mid CTA ── */
         'sea.midcta.btn':'Get a Quote for Sea Freight','air.midcta.btn':'Get a Quote for Air Freight',
         'land.midcta.btn':'Get a Quote for Land Transport','rail.midcta.btn':'Get a Quote for Rail Freight',
