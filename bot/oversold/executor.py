@@ -96,6 +96,10 @@ STATE_PATH  = os.path.join(ROOT, "bot", "oversold", "state.json")
 LIVE_STATE_PATH = os.path.join(ROOT, "bot", "oversold", "state_live.json")
 CANDLE_DIR  = os.path.join(ROOT, "data", "bybit")
 BAR_MS      = 4 * 60 * 60 * 1000
+# 열린 증거금 합이 자본의 이 비율을 넘는 새 진입은 건너뛴다 — 백테스트(ml/module_winrate.taken, mcap)와 같은 규칙.
+# 이게 없으면 숏·다이버(각 40%)가 겹칠 때 거래소가 110007(잔고 부족)로 거절하고, 그 예외가 점검 전체를 끊었다(2026-11-27).
+MARGIN_CAP  = float(os.getenv("OS_MARGIN_CAP", "0.95"))
+NAME_KIND   = {"long": "롱", "short": "주봉 숏", "div": "다이버전스", "crash": "급락반등"}
 
 log = logging.getLogger("oversold")
 
@@ -872,7 +876,7 @@ class Trader:
         new_stop = S.stop_price(new_entry)
         log.info("🔔 2차 매수 %s  트리거 %.6g 이하 확인(현재 %.6g)  →  +%.6g USDT (%.4g개)",
                  sym, p["trigger"], price, notional2, qty2)
-        if self.ex.open_long(sym, qty2, new_stop):
+        if self._safe_order(sym, "long", self.ex.open_long, sym, qty2, new_stop):
             p["qty"] = p["qty"] + qty2
             p["entry"] = new_entry
             p["stop"] = new_stop
@@ -899,6 +903,42 @@ class Trader:
     # ── 일봉 계열 모듈 (주봉 숏 · 상승 다이버전스) ────────────────
     def _mod_gross(self) -> float:
         return sum(p["reserved"] for p in self.st.get("mod_positions", {}).values())
+
+    def _margin_used(self) -> float:
+        """열린 포지션의 증거금 합(USDT). 롱은 예약 명목 ÷ 배율(2차분 포함), 숏·다이버·급락반등은 1배라 명목 그대로."""
+        longs = sum(p["reserved"] / (p.get("lev") or self.cfg.leverage) for p in self.st["positions"].values())
+        return longs + self._mod_gross()
+
+    def _note_once(self, sym: str, kind: str, text: str) -> None:
+        """같은 종목·종류의 진입 건너뜀/실패 알림은 하루(UTC) 한 번만 보낸다."""
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        notes = {k: v for k, v in self.st.get("skip_notes", {}).items() if k.startswith(today)}
+        key = f"{today}:{kind}:{sym}"
+        if key not in notes:
+            notes[key] = 1
+            notify(text)
+        self.st["skip_notes"] = notes
+        save_state(self.st)
+
+    def _margin_ok(self, sym: str, kind: str, new_margin: float, equity: float) -> bool:
+        used = self._margin_used()
+        if equity > 0 and used + new_margin <= MARGIN_CAP * equity:
+            return True
+        msg = (f"⏭ {NAME_KIND.get(kind, kind)} 신호 {sym} 건너뜀 — 증거금 부족 "
+               f"(사용 중 {used / equity * 100 if equity else 0:.0f}% + 새 {new_margin / equity * 100 if equity else 0:.0f}% "
+               f"> 상한 {MARGIN_CAP * 100:.0f}%)")
+        log.info("  %s", msg)
+        self._note_once(sym, kind, msg)
+        return False
+
+    def _safe_order(self, sym: str, kind: str, fn, *args, **kw) -> bool:
+        """주문 예외(110007 등)가 점검 전체를 끊지 않게 한다. 실패하면 그 신호만 건너뛴다."""
+        try:
+            return bool(fn(*args, **kw))
+        except Exception as e:
+            log.error("  %s %s 주문 실패 — 이 신호만 건너뜁니다: %s", sym, kind, e)
+            self._note_once(sym, kind, f"❗ {NAME_KIND.get(kind, kind)} 주문 실패 {sym}: {str(e)[:120]} — 이 신호만 건너뜀")
+            return False
 
     def _held_symbols(self) -> set:
         """한 종목을 두 모듈이 동시에 잡지 않는다 (백테스트도 그렇다)."""
@@ -999,12 +1039,14 @@ class Trader:
             stop = MOD.stop_price(px, sig.side, MOD.stop_pct(sig.kind))
             log.info("🔔 %s 신호 %s  종가 %.6g  →  %.2f USDT (%.4g개) · 손절 %.6g",
                      sig.kind, sym, px, notional, qty, stop)
+            if not self._margin_ok(sym, sig.kind, notional, equity):
+                continue
             self.ex.set_leverage(sym, 1)
             if not self.ex.set_isolated(sym, 1):
                 log.error("  %s 격리마진 전환 실패 — 진입을 건너뜁니다", sym)
                 continue
             fn = self.ex.open_short if sig.side == "Sell" else self.ex.open_long
-            if fn(sym, qty, stop):
+            if self._safe_order(sym, sig.kind, fn, sym, qty, stop):
                 mods[sym] = {"kind": sig.kind, "side": sig.side, "qty": qty,
                              "entry": px, "stop": stop, "signal_bar": sig.bar_time,
                              "reserved": notional,
@@ -1041,7 +1083,9 @@ class Trader:
         if not self.ex.set_isolated(sym, 1):
             log.error("  %s 격리마진 전환 실패 — 진입을 건너뜁니다", sym)
             return False
-        if not self.ex.open_bracket(sym, qty, sl, tp):
+        if not self._margin_ok(sym, "crash", notional, equity):
+            return False
+        if not self._safe_order(sym, "crash", self.ex.open_bracket, sym, qty, sl, tp):
             return False
         self.st.setdefault("mod_positions", {})[sym] = {
             "kind": "crash", "side": "Buy", "qty": qty, "entry": price,
@@ -1344,11 +1388,13 @@ class Trader:
             log.info("🔔 신호 %s  종가 %.6g  20MA대비 %.1f%%  →  1차 진입 %.6g USDT (%.4g개)"
                      "  · 2차 트리거 %.6g%s", sym, sig.close, sig.vs_ma20, notional1, qty1, trigger,
                      f"  · 목표 {tp1:.6g}" if tp1 else "  · 목표 없음(상단이 진입가 아래)")
+            if not self._margin_ok(sym, "long", full_notional / long_lev, equity):
+                continue
             self.ex.set_leverage(sym, long_lev)
             if not self.ex.set_isolated(sym, long_lev):
                 log.error("  %s 격리마진 전환 실패 — 진입을 건너뜁니다", sym)
                 continue
-            if self.ex.open_long(sym, qty1, stop1, take_profit=tp1):
+            if self._safe_order(sym, "long", self.ex.open_long, sym, qty1, stop1, take_profit=tp1):
                 positions[sym] = {"qty": qty1, "entry": price, "stop": stop1, "lev": long_lev,
                                   "tp": tp1,
                                   "entry_bar": bar_time, "tranche": 1,
