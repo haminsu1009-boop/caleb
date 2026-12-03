@@ -474,13 +474,19 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ── ACTIVE NAV highlight on scroll ── */
   const sections = document.querySelectorAll('section[id]');
   const navLinks = document.querySelectorAll('.gnb a');
+  let navTicking = false;
   const highlightNav = () => {
-    let current = '';
-    sections.forEach(sec => {
-      if (window.scrollY >= sec.offsetTop - 100) current = sec.id;
-    });
-    navLinks.forEach(link => {
-      link.style.fontWeight = link.getAttribute('href') === `#${current}` ? '700' : '';
+    if (navTicking) return;
+    navTicking = true;
+    requestAnimationFrame(() => {
+      let current = '';
+      sections.forEach(sec => {
+        if (window.scrollY >= sec.offsetTop - 100) current = sec.id;
+      });
+      navLinks.forEach(link => {
+        link.style.fontWeight = link.getAttribute('href') === `#${current}` ? '700' : '';
+      });
+      navTicking = false;
     });
   };
   window.addEventListener('scroll', highlightNav, { passive: true });
@@ -2040,6 +2046,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cur===i && !switching) switchTo((i+1) % vids.length);
       });
     });
+
+    /* 히어로 영역이 화면 밖으로 벗어나면 영상을 전부 일시정지 — 스크롤 중
+       백그라운드에서 계속 디코딩/전환되면서 iOS Safari 메인 스레드가
+       무거워져 다시 위로 스크롤할 때 화면이 멈춘 듯 끊기는 문제를 방지 */
+    var heroEl = document.getElementById('home');
+    if (heroEl && 'IntersectionObserver' in window) {
+      var heroIO = new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if (entry.isIntersecting) {
+            vids[cur].play().catch(function(){});
+          } else {
+            vids.forEach(function(v){ v.pause(); });
+          }
+        });
+      }, { threshold: 0 });
+      heroIO.observe(heroEl);
+    }
   })();
 
 });
