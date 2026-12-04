@@ -1017,6 +1017,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateArrows();
   })();
 
+  /* ── 서비스 상세 탭 (services.html) ── */
+  (function initSvcTabs() {
+    const tabs = document.querySelectorAll('.svc-tab');
+    if (!tabs.length) return;
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+        document.querySelectorAll('.svc-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        const panel = document.getElementById(tab.dataset.target);
+        if (panel) panel.classList.add('active');
+      });
+    });
+  })();
+
   /* ── LANGUAGE TOGGLE ── */
   (function initLang() {
     const LANGS = {
@@ -1207,13 +1223,13 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── 사업영역 페이지 ── */
         'svc.section.title':'국제 물류 서비스','svc.section.sub':'태인종합물류는 해운부터 항공, 내륙 운송까지 전방위 물류 서비스로<br/>고객의 화물을 전 세계 어디든 안전하게 연결합니다.',
         'svc.fcl.title':'해상 FCL','svc.fcl.desc':'전 세계 주요 항구를 연결하는 컨테이너 단위의 해상 운송 서비스입니다.',
-        'svc.fcl.li1':'20GP / 40GP / 40HC / FR / OT / RF 등 다양한 컨테이너 제공','svc.fcl.li2':'전세계 주요 항구 커버 — 아시아, 유럽, 미주, 중동, 아프리카','svc.fcl.li3':'출항 전 선적 서류 (B/L, 포킹 리스트, Invoice) 검토 지원','svc.fcl.li4':'위험물(DG Cargo) 및 냉동화물(RF) 전문 처리',
+        'svc.fcl.li1':'20GP · 40GP · 40HC · FR · OT · RF','svc.fcl.li2':'아시아 · 유럽 · 미주 · 중동 · 아프리카','svc.fcl.li3':'선적서류 사전 검토','svc.fcl.li4':'위험물 · 냉동화물 전문',
         'svc.lcl.title':'해상 LCL','svc.lcl.desc':'소량 화물도 경쟁력 있는 가격과 전문 관리로 이용하세요.',
-        'svc.lcl.li1':'소량·소화물 전용 혼재 서비스 (CFS → CFS / CFS → CY)','svc.lcl.li2':'주간 정기 선적 스케줄로 빠른 리드타임 확보','svc.lcl.li3':'창고 보관 및 픽업·배달 서비스 연계',
+        'svc.lcl.li1':'CFS→CFS · CFS→CY 혼재','svc.lcl.li2':'주간 정기 스케줄','svc.lcl.li3':'창고보관 · 픽업 · 배달 연계',
         'svc.tag.sea':'해상운송','svc.air.title':'항공','svc.air.desc':'긴급 화물 및 고가 화물 운송에 최적화된 서비스입니다.',
-        'svc.air.li1':'일반항공(Commercial Air) · 전세기(Charter) · 특급화물(Express) 모두 가능','svc.air.li2':'위험물(IATA 규정 준수), 의약품, 생동물, 냉동화물 등 특수화물 처리','svc.air.li3':'Door-to-Door 픽업·배달 서비스 연계','svc.air.li4':'인천, 김포, 김해 공항 출발 전 세계 주요 공항 연결',
+        'svc.air.li1':'일반항공 · 전세기 · 특급화물','svc.air.li2':'위험물 · 의약품 · 생동물 · 냉동화물','svc.air.li3':'Door-to-Door 연계','svc.air.li4':'인천 · 김포 · 김해 → 전 세계',
         'svc.tag.air':'항공운송','svc.land.title':'출도착지 내륙 운송','svc.land.desc':'출발지 픽업부터 최종 목적지까지 일괄 운송합니다.',
-        'svc.land.li1':'전국 배송망 — 서울·경기·인천·부산·대구·광주 외 전국','svc.land.li2':'일반화물 / 대형화물 / 냉동냉장 / 위험물 운송 가능','svc.land.li3':'항만·공항 → 공장·물류센터 Door-to-Door 운송','svc.land.li4':'컨테이너 내륙 운송 (ICD 연계)',
+        'svc.land.li1':'전국 배송망','svc.land.li2':'일반 · 대형 · 냉동냉장 · 위험물','svc.land.li3':'항만 · 공항 ↔ 공장 · 물류센터','svc.land.li4':'컨테이너 내륙운송(ICD 연계)',
         'svc.tag.land':'육상운송','svc.addon.title':'부가서비스','svc.addon.sub':'통관, 보험, 포장 등 국제 운송에 필요한 모든 서비스를 선택하실 수 있습니다.',
         'svc.addon1.title':'수출통관 서비스','svc.addon1.desc':'수출입 통관 서류 작성 및 세관 신고 대행',
         'svc.addon2.title':'낙화 서비스','svc.addon2.desc':'화물 도착 후 수입 통관 및 배달까지 일괄 처리',
@@ -1590,26 +1606,26 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.section.title':'International Logistics Services',
         'svc.section.sub':'From sea freight to air, inland transport and beyond — TAEIN connects<br/>your cargo safely to anywhere in the world.',
         'svc.fcl.title':'Ocean FCL','svc.fcl.desc':'Container-load ocean freight service connecting major ports worldwide.',
-        'svc.fcl.li1':'20GP / 40GP / 40HC / FR / OT / RF and more container types',
-        'svc.fcl.li2':'Coverage of major world ports — Asia, Europe, Americas, Middle East, Africa',
-        'svc.fcl.li3':'Pre-departure shipping document review (B/L, Packing List, Invoice)',
-        'svc.fcl.li4':'Specialized handling of hazardous (DG) and refrigerated (RF) cargo',
+        'svc.fcl.li1':'20GP · 40GP · 40HC · FR · OT · RF',
+        'svc.fcl.li2':'Asia · Europe · Americas · Middle East · Africa',
+        'svc.fcl.li3':'Pre-departure document review',
+        'svc.fcl.li4':'Hazardous & refrigerated cargo',
         'svc.lcl.title':'Ocean LCL','svc.lcl.desc':'Competitive pricing and professional management even for small shipments.',
-        'svc.lcl.li1':'Dedicated consolidation service for small cargo (CFS→CFS / CFS→CY)',
-        'svc.lcl.li2':'Fast lead times with weekly fixed sailing schedules',
-        'svc.lcl.li3':'Integrated warehouse storage, pickup, and delivery service',
+        'svc.lcl.li1':'CFS→CFS · CFS→CY consolidation',
+        'svc.lcl.li2':'Weekly fixed schedule',
+        'svc.lcl.li3':'Storage · pickup · delivery',
         'svc.tag.sea':'Ocean Freight',
         'svc.air.title':'Air Freight','svc.air.desc':'Service optimized for urgent and high-value cargo.',
-        'svc.air.li1':'Commercial Air, Charter, and Express all available',
-        'svc.air.li2':'Hazardous goods (IATA compliant), pharmaceuticals, live animals, perishables handled',
-        'svc.air.li3':'Door-to-Door pickup and delivery service',
-        'svc.air.li4':'Departures from Incheon, Gimpo, Gimhae airports to major airports worldwide',
-        'svc.tag.air':'Air Freight',
+        'svc.air.li1':'Commercial · Charter · Express',
+        'svc.air.li2':'Hazardous · Pharma · Live animals · Perishables',
+        'svc.air.li3':'Door-to-Door service',
+        'svc.air.li4':'Incheon · Gimpo · Gimhae → Worldwide',
+'svc.tag.air':'Air Freight',
         'svc.land.title':'Inland Transport','svc.land.desc':'All-in-one transport from origin pickup to final destination.',
-        'svc.land.li1':'Nationwide delivery — Seoul, Gyeonggi, Incheon, Busan, Daegu, Gwangju and all regions',
-        'svc.land.li2':'General / Oversized / Refrigerated / Hazardous cargo all available',
-        'svc.land.li3':'Port/Airport → Factory/Logistics Center Door-to-Door transport',
-        'svc.land.li4':'Container inland transport (ICD connection)',
+        'svc.land.li1':'Nationwide network',
+        'svc.land.li2':'General · Oversized · Refrigerated · Hazardous',
+        'svc.land.li3':'Port/Airport ↔ Factory/DC',
+        'svc.land.li4':'Container inland transport (ICD)',
         'svc.tag.land':'Land Transport',
         'svc.addon.title':'Value-Added Services','svc.addon.sub':'Choose from all services needed for international shipping: customs, insurance, packaging, and more.',
         'svc.addon1.title':'Export Customs Clearance','svc.addon1.desc':'Customs document preparation and customs declaration for export/import',

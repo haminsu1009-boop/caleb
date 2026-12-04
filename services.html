@@ -28,7 +28,7 @@
   <meta name="twitter:title" content="서비스 안내 - (주)태인종합물류" />
   <meta name="twitter:description" content="(주)태인종합물류 서비스 안내. 해상운송(FCL·LCL), 항공운송, 통관, 육상운송, 3PL 물류 솔루션까지 원스톱으로 제공합니다." />
   <meta name="twitter:image" content="https://www.taein.io.kr/assets/og-image.jpg" />
-  <link rel="stylesheet" href="style.css?v=106" />
+  <link rel="stylesheet" href="style.css?v=107" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
@@ -180,93 +180,108 @@
       <p class="section-sub" data-i18n-html="svc.section.sub">태인종합물류는 해운부터 항공, 내륙 운송까지 전방위 물류 서비스로<br/>고객의 화물을 전 세계 어디든 안전하게 연결합니다.</p>
     </div>
 
-    <!-- 서비스 상세 목록 (alternating layout) -->
-    <div class="svc-detail-list">
-
-      <!-- 해상 FCL -->
-      <div class="svc-detail-row">
-        <div class="svc-detail-img">
-          <div class="svc-detail-img-box sea-fcl-bg">
-            <img src="assets/icon-ship.svg" alt="해상 FCL" class="svc-detail-svg" loading="lazy" decoding="async" />
-          </div>
-        </div>
-        <div class="svc-detail-content">
-          <div class="svc-detail-tag" data-i18n="svc.tag.sea">해상운송</div>
-          <h3 data-i18n="svc.fcl.title">해상 FCL</h3>
-          <p data-i18n="svc.fcl.desc">전 세계 주요 항구를 연결하는 컨테이너 단위의 해상 운송 서비스입니다. 안정적인 선박 스케줄과 다양한 컨테이너 옵션으로 최적의 운송을 제공합니다.</p>
-          <ul class="svc-detail-bullets">
-            <li data-i18n="svc.fcl.li1">20GP / 40GP / 40HC / FR / OT / RF 등 다양한 컨테이너 제공</li>
-            <li data-i18n="svc.fcl.li2">전세계 주요 항구 커버 — 아시아, 유럽, 미주, 중동, 아프리카</li>
-            <li data-i18n="svc.fcl.li3">출항 전 선적 서류 (B/L, 포킹 리스트, Invoice) 검토 지원</li>
-            <li data-i18n="svc.fcl.li4">위험물(DG Cargo) 및 냉동화물(RF) 전문 처리</li>
-          </ul>
-          <a href="sea-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
-        </div>
+    <!-- 서비스 상세 (탭형) -->
+    <div class="svc-tabs-wrap">
+      <div class="svc-tabs" role="tablist">
+        <button type="button" class="svc-tab active" data-target="svc-panel-fcl" role="tab" aria-selected="true" data-i18n="svc.fcl.title">해상 FCL</button>
+        <button type="button" class="svc-tab" data-target="svc-panel-lcl" role="tab" aria-selected="false" data-i18n="svc.lcl.title">해상 LCL</button>
+        <button type="button" class="svc-tab" data-target="svc-panel-air" role="tab" aria-selected="false" data-i18n="svc.air.title">항공</button>
+        <button type="button" class="svc-tab" data-target="svc-panel-land" role="tab" aria-selected="false" data-i18n="svc.land.title">출도착지 내륙 운송</button>
       </div>
 
-      <!-- 해상 LCL -->
-      <div class="svc-detail-row reverse">
-        <div class="svc-detail-img">
-          <div class="svc-detail-img-box lcl-bg">
-            <img src="assets/icon-warehouse.svg" alt="해상 LCL" class="svc-detail-svg" loading="lazy" decoding="async" />
+      <div class="svc-panels">
+        <!-- 해상 FCL -->
+        <div class="svc-panel active" id="svc-panel-fcl">
+          <div class="svc-detail-row">
+            <div class="svc-detail-img">
+              <div class="svc-detail-img-box sea-fcl-bg">
+                <img src="assets/icon-ship.svg" alt="해상 FCL" class="svc-detail-svg" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="svc-detail-content">
+              <div class="svc-detail-tag" data-i18n="svc.tag.sea">해상운송</div>
+              <h3 data-i18n="svc.fcl.title">해상 FCL</h3>
+              <p data-i18n="svc.fcl.desc">전 세계 주요 항구를 연결하는 컨테이너 단위의 해상 운송 서비스입니다.</p>
+              <div class="svc-chip-list">
+                <span class="svc-chip" data-i18n="svc.fcl.li1">20GP · 40GP · 40HC · FR · OT · RF</span>
+                <span class="svc-chip" data-i18n="svc.fcl.li2">아시아 · 유럽 · 미주 · 중동 · 아프리카</span>
+                <span class="svc-chip" data-i18n="svc.fcl.li3">선적서류 사전 검토</span>
+                <span class="svc-chip" data-i18n="svc.fcl.li4">위험물 · 냉동화물 전문</span>
+              </div>
+              <a href="sea-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
+            </div>
           </div>
         </div>
-        <div class="svc-detail-content">
-          <div class="svc-detail-tag" data-i18n="svc.tag.sea">해상운송</div>
-          <h3 data-i18n="svc.lcl.title">해상 LCL</h3>
-          <p data-i18n="svc.lcl.desc">소량 화물도 경쟁력 있는 가격과 전문 관리로 이용하세요. 다양한 혼재(consolidation) 서비스로 작은 화물도 안전하게 운송합니다.</p>
-          <ul class="svc-detail-bullets">
-            <li data-i18n="svc.lcl.li1">소량·소화물 전용 혼재 서비스 (CFS → CFS / CFS → CY)</li>
-            <li data-i18n="svc.lcl.li2">주간 정기 선적 스케줄로 빠른 리드타임 확보</li>
-            <li data-i18n="svc.lcl.li3">창고 보관 및 픽업·배달 서비스 연계</li>
-          </ul>
-          <a href="sea-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
-        </div>
-      </div>
 
-      <!-- 항공 -->
-      <div class="svc-detail-row">
-        <div class="svc-detail-img">
-          <div class="svc-detail-img-box air-bg">
-            <img src="assets/icon-plane.svg" alt="항공운송" class="svc-detail-svg" loading="lazy" decoding="async" />
+        <!-- 해상 LCL -->
+        <div class="svc-panel" id="svc-panel-lcl">
+          <div class="svc-detail-row">
+            <div class="svc-detail-img">
+              <div class="svc-detail-img-box lcl-bg">
+                <img src="assets/icon-warehouse.svg" alt="해상 LCL" class="svc-detail-svg" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="svc-detail-content">
+              <div class="svc-detail-tag" data-i18n="svc.tag.sea">해상운송</div>
+              <h3 data-i18n="svc.lcl.title">해상 LCL</h3>
+              <p data-i18n="svc.lcl.desc">소량 화물도 경쟁력 있는 가격과 전문 관리로 이용하세요.</p>
+              <div class="svc-chip-list">
+                <span class="svc-chip" data-i18n="svc.lcl.li1">CFS→CFS · CFS→CY 혼재</span>
+                <span class="svc-chip" data-i18n="svc.lcl.li2">주간 정기 스케줄</span>
+                <span class="svc-chip" data-i18n="svc.lcl.li3">창고보관 · 픽업 · 배달 연계</span>
+              </div>
+              <a href="sea-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
+            </div>
           </div>
         </div>
-        <div class="svc-detail-content">
-          <div class="svc-detail-tag" data-i18n="svc.tag.air">항공운송</div>
-          <h3 data-i18n="svc.air.title">항공</h3>
-          <p data-i18n="svc.air.desc">긴급 화물 및 고가 화물 운송에 최적화된 서비스입니다. 인천 국제공항을 비롯한 주요 글로벌 공항과 파트너십을 통해 최단 시간, 최적 운임을 제공합니다.</p>
-          <ul class="svc-detail-bullets">
-            <li data-i18n="svc.air.li1">일반항공(Commercial Air) · 전세기(Charter) · 특급화물(Express) 모두 가능</li>
-            <li data-i18n="svc.air.li2">위험물(IATA 규정 준수), 의약품, 생동물, 냉동화물 등 특수화물 처리</li>
-            <li data-i18n="svc.air.li3">Door-to-Door 픽업·배달 서비스 연계</li>
-            <li data-i18n="svc.air.li4">인천, 김포, 김해 공항 출발 전 세계 주요 공항 연결</li>
-          </ul>
-          <a href="air-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
-        </div>
-      </div>
 
-      <!-- 육상 -->
-      <div class="svc-detail-row reverse">
-        <div class="svc-detail-img">
-          <div class="svc-detail-img-box land-bg">
-            <img src="assets/icon-truck.svg" alt="육상운송" class="svc-detail-svg" loading="lazy" decoding="async" />
+        <!-- 항공 -->
+        <div class="svc-panel" id="svc-panel-air">
+          <div class="svc-detail-row">
+            <div class="svc-detail-img">
+              <div class="svc-detail-img-box air-bg">
+                <img src="assets/icon-plane.svg" alt="항공운송" class="svc-detail-svg" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="svc-detail-content">
+              <div class="svc-detail-tag" data-i18n="svc.tag.air">항공운송</div>
+              <h3 data-i18n="svc.air.title">항공</h3>
+              <p data-i18n="svc.air.desc">긴급 화물 및 고가 화물 운송에 최적화된 서비스입니다.</p>
+              <div class="svc-chip-list">
+                <span class="svc-chip" data-i18n="svc.air.li1">일반항공 · 전세기 · 특급화물</span>
+                <span class="svc-chip" data-i18n="svc.air.li2">위험물 · 의약품 · 생동물 · 냉동화물</span>
+                <span class="svc-chip" data-i18n="svc.air.li3">Door-to-Door 연계</span>
+                <span class="svc-chip" data-i18n="svc.air.li4">인천 · 김포 · 김해 → 전 세계</span>
+              </div>
+              <a href="air-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
+            </div>
           </div>
         </div>
-        <div class="svc-detail-content">
-          <div class="svc-detail-tag" data-i18n="svc.tag.land">육상운송</div>
-          <h3 data-i18n="svc.land.title">출도착지 내륙 운송</h3>
-          <p data-i18n="svc.land.desc">출발지 픽업부터 최종 목적지까지 일괄 운송합니다. 국내 전역 네트워크를 통한 당일·익일 배송으로 물류 효율을 극대화합니다.</p>
-          <ul class="svc-detail-bullets">
-            <li data-i18n="svc.land.li1">전국 배송망 — 서울·경기·인천·부산·대구·광주 외 전국</li>
-            <li data-i18n="svc.land.li2">일반화물 / 대형화물 / 냉동냉장 / 위험물 운송 가능</li>
-            <li data-i18n="svc.land.li3">항만·공항 → 공장·물류센터 Door-to-Door 운송</li>
-            <li data-i18n="svc.land.li4">컨테이너 내륙 운송 (ICD 연계)</li>
-          </ul>
-          <a href="land-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
+
+        <!-- 육상 -->
+        <div class="svc-panel" id="svc-panel-land">
+          <div class="svc-detail-row">
+            <div class="svc-detail-img">
+              <div class="svc-detail-img-box land-bg">
+                <img src="assets/icon-truck.svg" alt="육상운송" class="svc-detail-svg" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="svc-detail-content">
+              <div class="svc-detail-tag" data-i18n="svc.tag.land">육상운송</div>
+              <h3 data-i18n="svc.land.title">출도착지 내륙 운송</h3>
+              <p data-i18n="svc.land.desc">출발지 픽업부터 최종 목적지까지 일괄 운송합니다.</p>
+              <div class="svc-chip-list">
+                <span class="svc-chip" data-i18n="svc.land.li1">전국 배송망</span>
+                <span class="svc-chip" data-i18n="svc.land.li2">일반 · 대형 · 냉동냉장 · 위험물</span>
+                <span class="svc-chip" data-i18n="svc.land.li3">항만 · 공항 ↔ 공장 · 물류센터</span>
+                <span class="svc-chip" data-i18n="svc.land.li4">컨테이너 내륙운송(ICD 연계)</span>
+              </div>
+              <a href="land-transport.html" class="svc-detail-link" data-i18n="svc.link.detail">자세히 보기 →</a>
+            </div>
+          </div>
         </div>
       </div>
-
-    </div><!-- /svc-detail-list -->
+    </div><!-- /svc-tabs-wrap -->
 
     <!-- 부가서비스 그리드 -->
     <section class="addon-services">
@@ -419,6 +434,6 @@
   </div>
 </footer>
 <button class="scroll-top" id="scrollTop" aria-label="맨 위로">▲</button>
-<script src="main.js?v=121"></script>
+<script src="main.js?v=122"></script>
 </body>
 </html>
