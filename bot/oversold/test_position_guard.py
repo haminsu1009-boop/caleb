@@ -162,15 +162,20 @@ def main():
     tr.st["mod_positions"] = {"X": {"reserved": 500.0}}
     check("기록 520 > 실제 300 → 520", abs(tr._margin_used() - 520.0) < 1e-9, f"{tr._margin_used()}")
 
-    print("⑤ 숏 배율이 1배가 아니면 되돌린다 (TIA 2배 사고)")
+    print("⑤ 숏 배율 복구는 기본으로 꺼져 있다 (TIA 2배 유지 — 사용자 지시)")
     ex = FakeEx([row("TIAUSDT", side="Sell", lev="2", size="860.5", avg="0.335")])
     tr, _ = trader(ex)
     tr.st["mod_positions"] = {"TIAUSDT": {"kind": "short", "side": "Sell", "qty": 860.5, "entry": 0.335, "reserved": 288.0,
                                           "stop": 0.469, "signal_bar": 0, "opened_at": datetime.now(timezone.utc).isoformat()}}
+    os.environ.pop("OS_RESTORE_SHORT_LEV", None)
     tr._manage_shorts()
-    check("set_leverage(TIA, 1)", ex.lev_calls == [("TIAUSDT", 1)], str(ex.lev_calls))
+    check("기본: 숏 배율을 건드리지 않는다 (TIA 2배 유지)", ex.lev_calls == [], str(ex.lev_calls))
+    os.environ["OS_RESTORE_SHORT_LEV"] = "1"
+    tr._manage_shorts()
+    check("OS_RESTORE_SHORT_LEV=1 이면 1배로 되돌린다", ex.lev_calls == [("TIAUSDT", 1)], str(ex.lev_calls))
     tr._manage_shorts()
     check("같은 날 반복하지 않는다", len(ex.lev_calls) == 1)
+    os.environ.pop("OS_RESTORE_SHORT_LEV", None)
 
     print("⑥ --adopt: 거래소에만 있는 포지션을 기록에 올린다")
     ex = FakeEx([row("RUNEUSDT", size="124.2", avg="0.4335", lev="2"), row("TIAUSDT", side="Sell", size="860.5", avg="0.335", lev="1"),
@@ -200,6 +205,33 @@ def main():
     check("알림은 한 번", len([t for t in sent if "기록 수량" in t]) == 1, str(sent))
     tr.reconcile(startup=False)
     check("맞춘 뒤엔 다시 안 건드린다", len([t for t in sent if "기록 수량" in t]) == 1)
+
+    print("⑧ --trim-excess: 정상 크기보다 큰 롱만 줄인다")
+    import builtins
+    class Ex3(FakeEx):
+        def equity(self): return 1050.0
+        def close_long(self, sym, qty, reason): self.orders.append((sym, qty)); return True
+    rows = [row("RUNEUSDT", size="124.2", avg="0.4335", lev="2", im="26.9"),
+            row("XRPUSDT", size="73.9", avg="0.7318", lev="2", im="27.0"),
+            row("ADAUSDT", size="43.0", avg="0.73", lev="2", im="15.7"),            # 정상
+            row("TIAUSDT", side="Sell", size="860.5", avg="0.335", lev="2", im="144"),  # 숏은 제외
+            row("DIVUSDT", size="500", avg="1.0", lev="1", im="500")]               # 1배 롱(다이버)은 제외
+    E.S.SYMBOLS = ["RUNEUSDT", "XRPUSDT", "ADAUSDT", "TIAUSDT", "DIVUSDT"]
+    ex = Ex3(rows)
+    tr, _ = trader(ex)
+    builtins.input = lambda *a, **k: "n"
+    check("TRIM 이 아니면 주문하지 않는다", tr.trim_excess() == 0 and ex.orders == [])
+    builtins.input = lambda *a, **k: "TRIM"
+    n = tr.trim_excess()
+    d = dict(ex.orders)
+    check("RUNE·XRP 만 줄인다 (ADA 정상, TIA 숏·DIV 1배는 제외)", set(d) == {"RUNEUSDT", "XRPUSDT"} and n == 2, str(ex.orders))
+    check("RUNE: 124.2 → 정상 약 72.6 (줄일 수량 약 51.6)", abs(d["RUNEUSDT"] - 51.6) < 0.2, str(d))
+    check("XRP: 73.9 → 정상 약 43.0 (줄일 수량 약 30.9)", abs(d["XRPUSDT"] - 30.9) < 0.2, str(d))
+    ex = Ex3(rows)
+    tr, _ = trader(ex)
+    tr.trim_excess({"XRPUSDT"})
+    check("--only 로 한 종목만", [o[0] for o in ex.orders] == ["XRPUSDT"], str(ex.orders))
+    E.S.SYMBOLS = ORIG_SYMBOLS
 
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")

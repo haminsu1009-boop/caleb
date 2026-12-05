@@ -873,6 +873,51 @@ class Trader:
         print(f"\n  ✅ {len(todo)}개를 기록에 올렸습니다. 이제 봇을 시작하면 손절·익절 갱신·시간청산·트레일을 관리합니다.")
         return len(todo)
 
+    def trim_excess(self, only: set | None = None) -> int:
+        """중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄인다 (`--trim-excess`). reduce-only 시장가 매도.
+
+        정상 크기 = 거래 1건 증거금 = 자본 × per_trade(1.5%). 롱(매수, 배율 2배 이상, 봇 종목)만 본다.
+        증거금이 정상의 1.2배를 넘으면 정상 수량(= 정상 증거금 × 배율 ÷ 평단)만 남기고 나머지를 판다.
+        숏·1배 롱(다이버)은 건드리지 않는다. 목록을 보여 주고 `TRIM` 을 입력해야 주문한다.
+        """
+        actual = self.ex.positions()
+        equity = self.ex.equity()
+        norm_im = equity * self.cfg.per_trade
+        todo = []
+        for sym, v in sorted(actual.items()):
+            if sym not in S.SYMBOLS or v["side"] != "Buy" or v["lev"] < 2 or (only and sym not in only):
+                continue
+            im = v["size"] * v["entry"] / v["lev"]
+            if im <= 1.2 * norm_im:
+                continue
+            spec = self.ex.spec(sym)
+            target = round_qty(norm_im * v["lev"] / v["entry"], spec, v["entry"])
+            excess = round_qty(v["size"] - target, spec)
+            if target > 0 and excess > 0:
+                todo.append((sym, v, im, target, excess))
+        print(f"\n  자본 {equity:,.2f} USDT · 정상 거래 1건 증거금 {norm_im:,.2f} USDT (자본의 {self.cfg.per_trade*100:.1f}%)")
+        if not todo:
+            print("  정상 크기를 넘는 롱이 없습니다.")
+            return 0
+        print(f"  정상 크기보다 큰 롱 {len(todo)}개:")
+        print(f"    {'종목':11s}{'현재 수량':>10s}{'정상 수량':>10s}{'줄일 수량':>10s}{'배율':>5s}{'증거금':>9s}{'정상의':>7s}")
+        for sym, v, im, target, excess in todo:
+            print(f"    {sym:11s}{v['size']:>10g}{target:>10g}{excess:>10g}{v['lev']:>4g}x{im:>9.2f}{im / norm_im:>6.1f}x")
+        if input("\n  위 수량만큼 시장가로 팔아 정상 크기로 줄입니다. 진행하려면 TRIM 입력: ").strip() != "TRIM":
+            print("  중단했습니다.")
+            return 0
+        done = 0
+        for sym, v, im, target, excess in todo:
+            try:
+                ok = self.ex.close_long(sym, excess, "중복 매수분 정리")
+            except Exception as e:
+                log.error("  %s 정리 실패: %s", sym, e)
+                ok = False
+            print(f"    {sym:11s} {excess:g}개 매도 → {'성공' if ok else '실패'}")
+            done += bool(ok)
+        print(f"\n  {done}/{len(todo)}개 정리. 봇을 시작하면 기록 수량을 거래소에 맞춥니다.")
+        return done
+
     def _relock_after_loss(self, sym: str, p: dict) -> str:
         """거래소가 롱을 손실로 닫았으면(4배 강제청산) 재매수를 잠근다.
 
@@ -1287,8 +1332,10 @@ class Trader:
             if self.ex.live and lp is None:
                 continue                       # reconcile이 따로 처리한다
             entry = lp["entry"] if lp else p["entry"]
-            if lp and lp.get("lev") and abs(lp["lev"] - 1.0) > 1e-9:
-                # 숏은 1배다. 같은 종목에 롱 주문이 나가며 배율이 바뀐 적이 있다(2026-12-05 TIA 2배).
+            if (os.getenv("OS_RESTORE_SHORT_LEV", "0") == "1"
+                    and lp and lp.get("lev") and abs(lp["lev"] - 1.0) > 1e-9):
+                # 기본은 꺼 둔다(사용자 지시 2026-12-05: 수익 중인 TIA 숏을 1배로 돌리지 말 것).
+                # 켜면 숏이 1배가 아닐 때 하루 한 번 1배로 되돌린다.
                 today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
                 tried = getattr(self, "_lev_try", {})
                 if tried.get(sym) != today:
@@ -1992,6 +2039,9 @@ def main():
     ap.add_argument("--adopt", action="store_true",
                     help="거래소에만 있는 포지션을 봇 기록에 올리고 종료 (봇을 멈춘 상태에서, 주문은 내지 않는다)")
     ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
+    ap.add_argument("--trim-excess", action="store_true",
+                    help="중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄이고 종료 (목록 확인 후 TRIM 입력)")
+    ap.add_argument("--only", default="", help="--trim-excess 를 이 종목들만 (쉼표로 구분, 예: RUNEUSDT,XRPUSDT)")
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s",
@@ -2011,6 +2061,11 @@ def main():
         raise SystemExit(whoami(Exchange(live=True)))
     if a.status:
         raise SystemExit(status(Exchange(live=True), cfg))
+    if a.trim_excess:
+        STATE_PATH = LIVE_STATE_PATH
+        only = {x.strip().upper() for x in a.only.split(",") if x.strip()} or None
+        Trader(Exchange(live=True), cfg).trim_excess(only)
+        return
     if a.adopt:
         STATE_PATH = LIVE_STATE_PATH
         log.info(f"상태 파일: {STATE_PATH}")
