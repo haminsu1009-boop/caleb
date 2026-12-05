@@ -903,8 +903,16 @@ class Trader:
         print(f"    {'종목':11s}{'현재 수량':>10s}{'정상 수량':>10s}{'줄일 수량':>10s}{'배율':>5s}{'증거금':>9s}{'정상의':>7s}")
         for sym, v, im, target, excess in todo:
             print(f"    {sym:11s}{v['size']:>10g}{target:>10g}{excess:>10g}{v['lev']:>4g}x{im:>9.2f}{im / norm_im:>6.1f}x")
+        # 긴 목록은 화면 캡처 대신 텔레그램으로도 보낸다 (한 줄에 한 종목)
+        lines = [f"📋 정상보다 큰 롱 {len(todo)}개 (정상 증거금 {norm_im:,.1f} USDT)"]
+        lines += [f"{sym[:-4]} {v['size']:g}→{target:g} (−{excess:g}) · {v['lev']:g}x · 정상의 {im / norm_im:.1f}배"
+                  for sym, v, im, target, excess in todo]
+        try:
+            notify("\n".join(lines)[:3900])
+        except Exception:
+            pass
         if dry:
-            print("\n  (--dry-run: 목록만 보여 줬습니다. 주문은 내지 않았습니다.)")
+            print("\n  (--dry-run: 목록만 보여 줬습니다. 주문은 내지 않았습니다. 같은 목록을 텔레그램으로도 보냈습니다.)")
             return 0
         if input("\n  위 수량만큼 시장가로 팔아 정상 크기로 줄입니다. 진행하려면 TRIM 입력: ").strip() != "TRIM":
             print("  중단했습니다.")
