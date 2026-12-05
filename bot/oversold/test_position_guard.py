@@ -254,6 +254,27 @@ def main():
     check("adopt 한 번으로도 가짜 롱을 지우고 숏을 올린다", n == 1 and "TIAUSDT" not in tr.st["positions"]
           and "TIAUSDT" in tr.st["mod_positions"], str(tr.st))
 
+    print("⑩ 중복 매수로 커진 포지션에 2차 매수를 또 하지 않는다")
+    class Ex4(FakeEx):
+        def open_long(self, sym, qty, stop, take_profit=None): self.orders.append((sym, qty)); return True
+    ex = Ex4([row("RUNEUSDT", size="124.2", avg="0.4335", lev="2")])
+    tr, _ = trader(ex)
+    rec = {"qty": 25.7, "entry": 0.43, "stop": 0.26, "lev": 2.0, "tp": None, "entry_bar": 0, "tranche": 1,
+           "notional": 10.4, "reserved": 34.7, "full_notional": 34.7, "trigger": 0.41}
+    tr.st["positions"] = {"RUNEUSDT": dict(rec)}
+    tr.reconcile(startup=False)
+    check("수량 보정 시 기록이 커졌으면 2차 완료(tranche=2)로 바꾼다", tr.st["positions"]["RUNEUSDT"]["tranche"] == 2)
+    tr.st["positions"] = {"RUNEUSDT": dict(rec)}
+    tr._live_pos = ex.positions()
+    tr._try_scale_in("RUNEUSDT", tr.st["positions"]["RUNEUSDT"], 0.40)
+    check("거래소 물량이 계획의 90% 이상이면 2차 주문이 안 나간다", ex.orders == [] and tr.st["positions"]["RUNEUSDT"]["tranche"] == 2, str(ex.orders))
+    ex = Ex4([row("RUNEUSDT", size="25.7", avg="0.4335", lev="2")])
+    tr, _ = trader(ex)
+    tr.st["positions"] = {"RUNEUSDT": dict(rec, qty=25.7)}
+    tr._live_pos = ex.positions()
+    tr._try_scale_in("RUNEUSDT", tr.st["positions"]["RUNEUSDT"], 0.40)
+    check("정상적인 1차(30%)만 있으면 2차를 산다", len(ex.orders) == 1 and ex.orders[0][0] == "RUNEUSDT", str(ex.orders))
+
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
     sys.exit(1 if FAILS else 0)

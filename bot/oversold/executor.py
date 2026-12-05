@@ -821,6 +821,8 @@ class Trader:
                     continue
                 if abs(a_["size"] / p["qty"] - 1) > 0.02 and (side or a_["side"] == p.get("side")):
                     fixed.append(f"{sym} {p['qty']:g}→{a_['size']:g}")
+                    if a_["size"] > p["qty"] and p.get("tranche") == 1:
+                        p["tranche"] = 2          # 기록보다 거래소 물량이 크다 = 이미 더 샀다. 2차를 또 사지 않는다
                     p["qty"] = a_["size"]
                     p["entry"] = a_["entry"]
                     if "full_notional" in p:
@@ -1050,6 +1052,15 @@ class Trader:
         if sym in self.ex.delisting():
             return
         if price > p["trigger"]:
+            return
+        # 거래소 실제 포지션이 이미 계획한 전체 물량에 가까우면 2차를 사지 않는다 — 중복 매수로 커진 포지션에
+        # (기록은 아직 1차로 남아 있어도) 또 사서 정상 크기를 넘기지 않도록 한다 (2026-12-06).
+        lp = getattr(self, "_live_pos", {}).get(sym)
+        if lp and p.get("full_notional") and lp["size"] * lp["entry"] >= 0.9 * p["full_notional"]:
+            log.info("  %s 거래소 포지션이 이미 계획 물량(%.0f%%) 이상 — 2차 매수를 건너뛰고 2차 완료로 기록",
+                     sym, lp["size"] * lp["entry"] / p["full_notional"] * 100)
+            p["tranche"] = 2
+            save_state(self.st)
             return
         notional2 = p["full_notional"] * (1 - S.SCALE_IN_FIRST_FRAC)
         spec = self.ex.spec(sym)
