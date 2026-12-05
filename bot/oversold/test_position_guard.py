@@ -219,6 +219,8 @@ def main():
     E.S.SYMBOLS = ["RUNEUSDT", "XRPUSDT", "ADAUSDT", "TIAUSDT", "DIVUSDT"]
     ex = Ex3(rows)
     tr, _ = trader(ex)
+    builtins.input = lambda *a, **k: (_ for _ in ()).throw(AssertionError("dry-run 은 입력을 묻지 않는다"))
+    check("--dry-run 은 목록만 보여 주고 주문·질문이 없다", tr.trim_excess(dry=True) == 0 and ex.orders == [])
     builtins.input = lambda *a, **k: "n"
     check("TRIM 이 아니면 주문하지 않는다", tr.trim_excess() == 0 and ex.orders == [])
     builtins.input = lambda *a, **k: "TRIM"

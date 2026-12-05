@@ -873,7 +873,7 @@ class Trader:
         print(f"\n  ✅ {len(todo)}개를 기록에 올렸습니다. 이제 봇을 시작하면 손절·익절 갱신·시간청산·트레일을 관리합니다.")
         return len(todo)
 
-    def trim_excess(self, only: set | None = None) -> int:
+    def trim_excess(self, only: set | None = None, dry: bool = False) -> int:
         """중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄인다 (`--trim-excess`). reduce-only 시장가 매도.
 
         정상 크기 = 거래 1건 증거금 = 자본 × per_trade(1.5%). 롱(매수, 배율 2배 이상, 봇 종목)만 본다.
@@ -903,6 +903,9 @@ class Trader:
         print(f"    {'종목':11s}{'현재 수량':>10s}{'정상 수량':>10s}{'줄일 수량':>10s}{'배율':>5s}{'증거금':>9s}{'정상의':>7s}")
         for sym, v, im, target, excess in todo:
             print(f"    {sym:11s}{v['size']:>10g}{target:>10g}{excess:>10g}{v['lev']:>4g}x{im:>9.2f}{im / norm_im:>6.1f}x")
+        if dry:
+            print("\n  (--dry-run: 목록만 보여 줬습니다. 주문은 내지 않았습니다.)")
+            return 0
         if input("\n  위 수량만큼 시장가로 팔아 정상 크기로 줄입니다. 진행하려면 TRIM 입력: ").strip() != "TRIM":
             print("  중단했습니다.")
             return 0
@@ -2041,6 +2044,7 @@ def main():
     ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
     ap.add_argument("--trim-excess", action="store_true",
                     help="중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄이고 종료 (목록 확인 후 TRIM 입력)")
+    ap.add_argument("--dry-run", action="store_true", help="--trim-excess 의 목록만 보고 주문은 내지 않는다")
     ap.add_argument("--only", default="", help="--trim-excess 를 이 종목들만 (쉼표로 구분, 예: RUNEUSDT,XRPUSDT)")
     a = ap.parse_args()
 
@@ -2064,7 +2068,7 @@ def main():
     if a.trim_excess:
         STATE_PATH = LIVE_STATE_PATH
         only = {x.strip().upper() for x in a.only.split(",") if x.strip()} or None
-        Trader(Exchange(live=True), cfg).trim_excess(only)
+        Trader(Exchange(live=True), cfg).trim_excess(only, dry=a.dry_run)
         return
     if a.adopt:
         STATE_PATH = LIVE_STATE_PATH
