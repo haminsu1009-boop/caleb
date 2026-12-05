@@ -290,6 +290,38 @@ def main():
     check("APT: 계획 41.43 USDT ÷ 0.3025 = 약 137개로 줄인다 (줄일 수량 약 95.8)", abs(d["APTUSDT"] - 95.8) < 0.3, str(d))
     E.S.SYMBOLS = ORIG_SYMBOLS
 
+    print("⑫ --check: 거래소와 기록을 비교해 이상을 찾는다")
+    import io, contextlib
+    E.S.SYMBOLS = ["APTUSDT", "FLOWUSDT", "TIAUSDT", "XRPUSDT"]
+    rows = [row("APTUSDT", size="232.8", avg="0.3025", lev="2"),
+            row("FLOWUSDT", size="3000", avg="0.0095", lev="2"),
+            row("TIAUSDT", side="Sell", size="748.5", avg="0.335", lev="1"),
+            row("XRPUSDT", size="40", avg="0.73", lev="2")]
+    rows[0]["stopLoss"] = rows[1]["stopLoss"] = rows[2]["stopLoss"] = "0.1"
+    ex = Ex3(rows)
+    tr, _ = trader(ex)
+    ex.rows[0]["stopLoss"] = "0.1"
+    tr.st["positions"] = {"APTUSDT": {"qty": 232.8, "entry": 0.3025, "full_notional": 41.4265},
+                          "FLOWUSDT": {"qty": 3000, "entry": 0.0095, "full_notional": 28.0},
+                          "TIAUSDT": {"qty": 44.7, "entry": 0.23, "full_notional": 34.0}}     # 가짜 TIA 롱 기록
+    buf = io.StringIO()
+    # positions() 가 stopLoss 를 읽도록 FakeEx 확장
+    _orig = ex.positions
+    def _pos():
+        d = _orig()
+        for r in ex.rows:
+            d[r["symbol"]]["stop"] = float(r.get("stopLoss") or 0)
+        return d
+    ex.positions = _pos
+    with contextlib.redirect_stdout(buf):
+        n = tr.check_report()
+    out = buf.getvalue()
+    check("APT 가 계획의 1.7배로 잡힌다", "APTUSDT" in out and "계획의 1.7배" in out, out)
+    check("방향이 다른 TIA 기록을 잡는다", "TIAUSDT(기록 롱, 거래소 숏)" in out)
+    check("XRP: 손절 없음 + 거래소에만 있음 으로 잡는다", "XRPUSDT" in out and "손절 없는 포지션: ['XRPUSDT']" in out)
+    check("이상 개수를 돌려준다(>0)", n >= 3, str(n))
+    E.S.SYMBOLS = ORIG_SYMBOLS
+
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
     sys.exit(1 if FAILS else 0)

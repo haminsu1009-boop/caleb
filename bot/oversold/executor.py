@@ -886,6 +886,51 @@ class Trader:
         print(f"\n  ✅ {len(todo)}개를 기록에 올렸습니다. 이제 봇을 시작하면 손절·익절 갱신·시간청산·트레일을 관리합니다.")
         return len(todo)
 
+    def check_report(self) -> int:
+        """거래소와 봇 기록을 나란히 비교해 보여 준다 (`--check`, 읽기 전용). 이상이 있으면 그 개수를 돌려준다.
+
+        손절 없는 포지션, 거래소에만/기록에만 있는 종목, 방향이 다른 기록, 수량 차이, 계획 물량보다 큰 롱을 찾는다.
+        """
+        actual = self.ex.positions()
+        tracked, mods = self.st["positions"], self.st.get("mod_positions", {})
+        issues = 0
+        nostop = sorted(s_ for s_, v in actual.items() if not v["stop"])
+        print(f"  거래소 포지션 {len(actual)}개 · 봇 기록 롱 {len(tracked)}개 + 모듈 {len(mods)}개")
+        print(f"  손절 없는 포지션: {nostop or '없음'}")
+        issues += len(nostop)
+        only_ex = sorted(s_ for s_ in actual if s_ in S.SYMBOLS and s_ not in tracked and s_ not in mods)
+        only_rec = sorted(s_ for s_ in list(tracked) + list(mods) if s_ not in actual)
+        print(f"  거래소에만 있음(기록 없음): {only_ex or '없음'}")
+        print(f"  기록에만 있음(거래소 없음): {only_rec or '없음'}")
+        issues += len(only_ex) + len(only_rec)
+        wrong, diff, over = [], [], []
+        for s_, v in sorted(actual.items()):
+            rec = tracked.get(s_)
+            want = "Buy" if rec else (mods.get(s_) or {}).get("side")
+            rec = rec or mods.get(s_)
+            if not rec:
+                continue
+            if want and v["side"] != want:
+                wrong.append(f"{s_}(기록 {'롱' if want == 'Buy' else '숏'}, 거래소 {'롱' if v['side'] == 'Buy' else '숏'})")
+                continue
+            if rec.get("qty") and abs(v["size"] / rec["qty"] - 1) > 0.02:
+                diff.append(f"{s_} 기록 {rec['qty']:g} / 거래소 {v['size']:g}")
+            plan = float(rec.get("full_notional") or 0)
+            if s_ in tracked and plan > 0 and v["size"] * v["entry"] > 1.2 * plan:
+                ratio = v["size"] * v["entry"] / plan
+                over.append((s_, v["size"], ratio, v["size"] - v["size"] / ratio))
+        print(f"  방향이 다른 기록: {wrong or '없음'}")
+        print(f"  수량이 다른 기록: {diff or '없음'}")
+        print(f"  계획 물량보다 큰 롱(1.2배 초과): {len(over) or '없음'}")
+        for s_, size, ratio, ex_q in over:
+            print(f"    {s_:11s} {size:g}개 = 계획의 {ratio:.1f}배 → 약 {ex_q:g}개 초과")
+        issues += len(wrong) + len(diff) + len(over)
+        t = actual.get("TIAUSDT")
+        if t:
+            print(f"  TIA: {'숏' if t['side'] == 'Sell' else '롱'} {t['size']:g}개 · {t['lev']:g}x · 손절 {t['stop']:g}")
+        print(f"\n  → 이상 {issues}건" if issues else "\n  → 이상 없음 (거래소와 봇 기록이 맞고, 계획 물량을 넘는 롱이 없습니다)")
+        return issues
+
     def trim_excess(self, only: set | None = None, dry: bool = False) -> int:
         """중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄인다 (`--trim-excess`). reduce-only 시장가 매도.
 
@@ -2078,6 +2123,8 @@ def main():
     ap.add_argument("--adopt", action="store_true",
                     help="거래소에만 있는 포지션을 봇 기록에 올리고 종료 (봇을 멈춘 상태에서, 주문은 내지 않는다)")
     ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
+    ap.add_argument("--check", action="store_true",
+                    help="거래소와 봇 기록을 비교해 이상(손절 없음·기록 불일치·초과 매수)을 보고 종료 (읽기 전용)")
     ap.add_argument("--trim-excess", action="store_true",
                     help="중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄이고 종료 (목록 확인 후 TRIM 입력)")
     ap.add_argument("--dry-run", action="store_true", help="--trim-excess 의 목록만 보고 주문은 내지 않는다")
@@ -2101,6 +2148,11 @@ def main():
         raise SystemExit(whoami(Exchange(live=True)))
     if a.status:
         raise SystemExit(status(Exchange(live=True), cfg))
+    if a.check:
+        STATE_PATH = LIVE_STATE_PATH
+        print()
+        Trader(Exchange(live=True), cfg).check_report()
+        return
     if a.trim_excess:
         STATE_PATH = LIVE_STATE_PATH
         only = {x.strip().upper() for x in a.only.split(",") if x.strip()} or None
