@@ -72,11 +72,14 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import inspect
 import json
 import logging
 import math
 from decimal import Decimal
 import os
+import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone, timedelta
@@ -564,7 +567,7 @@ class Exchange:
             return False
 
     def open_long(self, symbol: str, qty: float, stop: float,
-                  take_profit: float | None = None) -> bool:
+                  take_profit: float | None = None, label: str = "") -> bool:
         if not self.live:
             log.info("  [모의] 진입 %s qty=%s 손절=%.6f%s", symbol, qty, stop,
                      f" 목표={take_profit:.6f}" if take_profit else "")
@@ -581,10 +584,12 @@ class Exchange:
             timeInForce="IOC", reduceOnly=False, **kw)
         ok = r.get("retCode") == 0
         log.info("  진입 %s qty=%s → %s", symbol, qty, "성공" if ok else r.get("retMsg"))
+        tag = f" {label}" if label else ""
         if ok:
-            notify(f"🟢 롱 매수 {symbol}\n수량 {qty} · 손절 {_px(stop)} · 익절 {_px(take_profit)}")
+            icon = "🔵" if label == "2차" else "🟢"
+            notify(f"{icon} 롱{tag} 매수 {symbol}\n수량 {qty} · 손절 {_px(stop)} · 익절 {_px(take_profit)}")
         else:
-            notify(f"❗ 롱 매수 실패 {symbol}: {r.get('retMsg')}")
+            notify(f"❗ 롱{tag} 매수 실패 {symbol}: {r.get('retMsg')}")
         return ok
 
     def open_short(self, symbol: str, qty: float, stop: float) -> bool:
@@ -887,22 +892,16 @@ class Trader:
         return len(todo)
 
     def check_report(self) -> int:
-        """거래소와 봇 기록을 나란히 비교해 보여 준다 (`--check`, 읽기 전용). 이상이 있으면 그 개수를 돌려준다.
+        """거래소와 봇 기록을 나란히 비교한다 (`--check`, 읽기 전용). 이상이 있으면 그 개수를 돌려준다.
 
         손절 없는 포지션, 거래소에만/기록에만 있는 종목, 방향이 다른 기록, 수량 차이, 계획 물량보다 큰 롱을 찾는다.
+        긴 상세 내용은 화면 대신 텔레그램으로 보내고, 화면에는 요약만 찍는다.
         """
         actual = self.ex.positions()
         tracked, mods = self.st["positions"], self.st.get("mod_positions", {})
-        issues = 0
         nostop = sorted(s_ for s_, v in actual.items() if not v["stop"])
-        print(f"  거래소 포지션 {len(actual)}개 · 봇 기록 롱 {len(tracked)}개 + 모듈 {len(mods)}개")
-        print(f"  손절 없는 포지션: {nostop or '없음'}")
-        issues += len(nostop)
         only_ex = sorted(s_ for s_ in actual if s_ in S.SYMBOLS and s_ not in tracked and s_ not in mods)
         only_rec = sorted(s_ for s_ in list(tracked) + list(mods) if s_ not in actual)
-        print(f"  거래소에만 있음(기록 없음): {only_ex or '없음'}")
-        print(f"  기록에만 있음(거래소 없음): {only_rec or '없음'}")
-        issues += len(only_ex) + len(only_rec)
         wrong, diff, over = [], [], []
         for s_, v in sorted(actual.items()):
             rec = tracked.get(s_)
@@ -919,17 +918,57 @@ class Trader:
             if s_ in tracked and plan > 0 and v["size"] * v["entry"] > 1.2 * plan:
                 ratio = v["size"] * v["entry"] / plan
                 over.append((s_, v["size"], ratio, v["size"] - v["size"] / ratio))
-        print(f"  방향이 다른 기록: {wrong or '없음'}")
-        print(f"  수량이 다른 기록: {diff or '없음'}")
-        print(f"  계획 물량보다 큰 롱(1.2배 초과): {len(over) or '없음'}")
-        for s_, size, ratio, ex_q in over:
-            print(f"    {s_:11s} {size:g}개 = 계획의 {ratio:.1f}배 → 약 {ex_q:g}개 초과")
-        issues += len(wrong) + len(diff) + len(over)
+        issues = len(nostop) + len(only_ex) + len(only_rec) + len(wrong) + len(diff) + len(over)
         t = actual.get("TIAUSDT")
+        lines = [f"🔎 봇 점검: 거래소 {len(actual)}개 · 기록 롱 {len(tracked)} + 모듈 {len(mods)}",
+                 f"손절 없음: {', '.join(x[:-4] for x in nostop) or '없음'}",
+                 f"거래소에만: {', '.join(x[:-4] for x in only_ex) or '없음'} / 기록에만: {', '.join(x[:-4] for x in only_rec) or '없음'}",
+                 f"방향 불일치: {', '.join(wrong) or '없음'}",
+                 f"수량 불일치: {', '.join(diff) or '없음'}",
+                 f"계획보다 큰 롱(1.2배 초과): {len(over) or '없음'}"]
+        lines += [f"  {s_[:-4]} {size:g}개 = 계획의 {ratio:.1f}배 (초과 약 {ex_q:g}개)" for s_, size, ratio, ex_q in over]
         if t:
-            print(f"  TIA: {'숏' if t['side'] == 'Sell' else '롱'} {t['size']:g}개 · {t['lev']:g}x · 손절 {t['stop']:g}")
-        print(f"\n  → 이상 {issues}건" if issues else "\n  → 이상 없음 (거래소와 봇 기록이 맞고, 계획 물량을 넘는 롱이 없습니다)")
+            lines.append(f"TIA {'숏' if t['side'] == 'Sell' else '롱'} {t['size']:g}개 · {t['lev']:g}x · 손절 {t['stop']:g}")
+        lines.append(f"→ 이상 {issues}건" if issues else "→ 이상 없음")
+        try:
+            notify("\n".join(lines)[:3900])
+        except Exception as e:
+            log.warning("점검 결과 텔레그램 전송 실패: %s", e)
+        print(f"  거래소 {len(actual)}개 · 기록 롱 {len(tracked)} + 모듈 {len(mods)} · 손절 없음 {len(nostop)} · "
+              f"거래소에만 {len(only_ex)} · 기록에만 {len(only_rec)} · 방향 {len(wrong)} · 수량 {len(diff)} · 계획 초과 {len(over)}")
+        print(f"  → 이상 {issues}건 (상세는 텔레그램으로 보냈습니다)" if issues else "  → 이상 없음 (텔레그램으로도 보냈습니다)")
         return issues
+
+    @staticmethod
+    def buy_history_report(since: str = "2026-12-05 00:00") -> int:
+        """서비스 로그에서 코인별 1차·2차 매수 횟수를 세어 텔레그램으로 보낸다 (`--buy-history`, 읽기 전용).
+
+        정상이면 코인마다 1차 1번, 2차 1번이다. 그보다 많으면 ⚠️ 로 표시한다. 성공한 매수 수량(순서대로)도 같이 보여 준다.
+        """
+        out = subprocess.run(["journalctl", "-u", "oversold-bot", "--since", since, "--no-pager"],
+                             capture_output=True, text=True, timeout=180).stdout
+        first, second = {}, {}
+        for sym in re.findall(r"🔔 신호 ([A-Z0-9]+)", out):
+            first[sym] = first.get(sym, 0) + 1
+        for sym in re.findall(r"🔔 2차 매수 ([A-Z0-9]+)", out):
+            second[sym] = second.get(sym, 0) + 1
+        qtys = {}
+        for sym, q in re.findall(r"(?<!숏 )진입 ([A-Z0-9]+) qty=([0-9.]+) → 성공", out):
+            qtys.setdefault(sym, []).append(q)
+        syms = sorted(set(first) | set(second) | set(qtys))
+        odd = [x for x in syms if first.get(x, 0) > 1 or second.get(x, 0) > 1 or len(qtys.get(x, [])) > 2]
+        lines = [f"🧾 매수 기록 ({since} 이후) · 코인 {len(syms)}개 · 정상 외 {len(odd)}개 (정상 = 1차 1회·2차 1회)"]
+        for x in odd + [y for y in syms if y not in odd]:
+            mark = "⚠️ " if x in odd else ""
+            lines.append(f"{mark}{x[:-4]} 1차 {first.get(x, 0)}회 · 2차 {second.get(x, 0)}회 · 체결 {'+'.join(qtys.get(x, [])) or '-'}")
+        text = "\n".join(lines)
+        try:
+            for k0 in range(0, len(text), 3800):          # 텔레그램 4096자 제한
+                notify(text[k0:k0 + 3800])
+        except Exception as e:
+            log.warning("매수 기록 텔레그램 전송 실패: %s", e)
+        print(f"  코인 {len(syms)}개 · 정상 외 {len(odd)}개: {', '.join(x[:-4] for x in odd) or '없음'} (상세는 텔레그램으로 보냈습니다)")
+        return len(odd)
 
     def trim_excess(self, only: set | None = None, dry: bool = False) -> int:
         """중복 매수로 정상 크기보다 커진 롱을 정상 크기로 줄인다 (`--trim-excess`). reduce-only 시장가 매도.
@@ -1121,7 +1160,7 @@ class Trader:
         new_stop = S.stop_price(new_entry)
         log.info("🔔 2차 매수 %s  트리거 %.6g 이하 확인(현재 %.6g)  →  +%.6g USDT (%.4g개)",
                  sym, p["trigger"], price, notional2, qty2)
-        if self._safe_order(sym, "long", self.ex.open_long, sym, qty2, new_stop):
+        if self._safe_order(sym, "long", self._open_long_labeled, sym, qty2, new_stop, None, "2차"):
             p["qty"] = p["qty"] + qty2
             p["entry"] = new_entry
             p["stop"] = new_stop
@@ -1148,6 +1187,17 @@ class Trader:
     # ── 일봉 계열 모듈 (주봉 숏 · 상승 다이버전스) ────────────────
     def _mod_gross(self) -> float:
         return sum(p["reserved"] for p in self.st.get("mod_positions", {}).values())
+
+    def _open_long_labeled(self, sym: str, qty: float, stop: float, take_profit, label: str) -> bool:
+        """롱 매수 + 텔레그램에 '1차'/'2차'를 구분해 알린다. label 을 모르는 거래소 객체(테스트용 가짜)에는 label 없이 부른다."""
+        fn = self.ex.open_long
+        kw = {"take_profit": take_profit} if take_profit is not None else {}
+        try:
+            if "label" in inspect.signature(fn).parameters:
+                kw["label"] = label
+        except (TypeError, ValueError):
+            pass
+        return fn(sym, qty, stop, **kw)
 
     def _margin_used(self) -> float:
         """열린 증거금 합(USDT). 봇 기록 기준(롱은 예약 명목 ÷ 배율 — 아직 안 산 2차분 포함, 숏·다이버·급락반등은 1배)과
@@ -1669,7 +1719,7 @@ class Trader:
             if not self.ex.set_isolated(sym, long_lev):
                 log.error("  %s 격리마진 전환 실패 — 진입을 건너뜁니다", sym)
                 continue
-            if self._safe_order(sym, "long", self.ex.open_long, sym, qty1, stop1, take_profit=tp1):
+            if self._safe_order(sym, "long", self._open_long_labeled, sym, qty1, stop1, tp1, "1차"):
                 positions[sym] = {"qty": qty1, "entry": price, "stop": stop1, "lev": long_lev,
                                   "tp": tp1,
                                   "entry_bar": bar_time, "tranche": 1,
@@ -2123,6 +2173,9 @@ def main():
     ap.add_argument("--adopt", action="store_true",
                     help="거래소에만 있는 포지션을 봇 기록에 올리고 종료 (봇을 멈춘 상태에서, 주문은 내지 않는다)")
     ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
+    ap.add_argument("--buy-history", action="store_true",
+                    help="로그에서 코인별 1차·2차 매수 횟수를 세어 텔레그램으로 보내고 종료 (읽기 전용)")
+    ap.add_argument("--since", default="2026-12-05 00:00", help="--buy-history 시작 시각 (서버 시간)")
     ap.add_argument("--check", action="store_true",
                     help="거래소와 봇 기록을 비교해 이상(손절 없음·기록 불일치·초과 매수)을 보고 종료 (읽기 전용)")
     ap.add_argument("--trim-excess", action="store_true",
@@ -2148,6 +2201,9 @@ def main():
         raise SystemExit(whoami(Exchange(live=True)))
     if a.status:
         raise SystemExit(status(Exchange(live=True), cfg))
+    if a.buy_history:
+        Trader.buy_history_report(a.since)
+        return
     if a.check:
         STATE_PATH = LIVE_STATE_PATH
         print()

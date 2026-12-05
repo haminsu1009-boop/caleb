@@ -299,7 +299,7 @@ def main():
             row("XRPUSDT", size="40", avg="0.73", lev="2")]
     rows[0]["stopLoss"] = rows[1]["stopLoss"] = rows[2]["stopLoss"] = "0.1"
     ex = Ex3(rows)
-    tr, _ = trader(ex)
+    tr, sent12 = trader(ex)
     ex.rows[0]["stopLoss"] = "0.1"
     tr.st["positions"] = {"APTUSDT": {"qty": 232.8, "entry": 0.3025, "full_notional": 41.4265},
                           "FLOWUSDT": {"qty": 3000, "entry": 0.0095, "full_notional": 28.0},
@@ -315,12 +315,53 @@ def main():
     ex.positions = _pos
     with contextlib.redirect_stdout(buf):
         n = tr.check_report()
-    out = buf.getvalue()
-    check("APT 가 계획의 1.7배로 잡힌다", "APTUSDT" in out and "계획의 1.7배" in out, out)
+    out = "\n".join(sent12)            # 상세는 텔레그램으로 간다
+    check("APT 가 계획의 1.7배로 잡힌다", "APT 232.8개 = 계획의 1.7배" in out, out)
     check("방향이 다른 TIA 기록을 잡는다", "TIAUSDT(기록 롱, 거래소 숏)" in out)
-    check("XRP: 손절 없음 + 거래소에만 있음 으로 잡는다", "XRPUSDT" in out and "손절 없는 포지션: ['XRPUSDT']" in out)
+    check("XRP: 손절 없음 + 거래소에만 있음 으로 잡는다", "손절 없음: XRP" in out and "거래소에만: XRP" in out, out)
     check("이상 개수를 돌려준다(>0)", n >= 3, str(n))
+    check("화면에는 요약만 찍는다(긴 목록 없음)", len(buf.getvalue().splitlines()) <= 3, buf.getvalue())
     E.S.SYMBOLS = ORIG_SYMBOLS
+
+    print("⑬ 텔레그램 알림이 1차/2차를 구분한다")
+    class Sess:
+        def place_order(self, **kw): return {"retCode": 0}
+    exg = E.Exchange.__new__(E.Exchange); exg.live = True; exg.session = Sess()
+    msgs = []
+    E.notify = lambda t: msgs.append(t)
+    exg.open_long("RUNEUSDT", 25.5, 0.24, 0.60, label="1차")
+    exg.open_long("RUNEUSDT", 59.5, 0.24, None, label="2차")
+    exg.open_long("RUNEUSDT", 1.0, 0.24, 0.60)
+    check("1차 매수 알림", msgs[0].startswith("🟢 롱 1차 매수 RUNEUSDT") and "익절 0.6" in msgs[0], msgs[0])
+    check("2차 매수 알림", msgs[1].startswith("🔵 롱 2차 매수 RUNEUSDT"), msgs[1])
+    check("label 이 없으면 예전 문구", msgs[2].startswith("🟢 롱 매수 RUNEUSDT"), msgs[2])
+    ex = Ex4([]); tr, _ = trader(ex)
+    check("라벨을 모르는 거래소 객체에도 호출이 된다", tr._open_long_labeled("AAAUSDT", 1.0, 0.5, 0.9, "1차") is True and ex.orders[-1] == ("AAAUSDT", 1.0))
+
+    print("⑭ --buy-history: 코인별 1차·2차 횟수를 텔레그램으로")
+    journal = "\n".join([
+        "12-05 00:03 🔔 신호 APTUSDT  종가 0.31", "12-05 00:03   진입 APTUSDT qty=39.9 → 성공",
+        "12-05 03:00 🔔 2차 매수 APTUSDT  트리거", "12-05 03:00   진입 APTUSDT qty=93.0 → 성공",
+        "12-05 09:00 🔔 신호 APTUSDT  종가 0.30", "12-05 09:00   진입 APTUSDT qty=40.0 → 성공",
+        "12-05 12:00 🔔 2차 매수 APTUSDT  트리거", "12-05 12:00   진입 APTUSDT qty=99.9 → 성공",
+        "12-05 00:03 🔔 신호 FLOWUSDT  종가 0.01", "12-05 00:03   진입 FLOWUSDT qty=1000 → 성공",
+        "12-05 03:00 🔔 2차 매수 FLOWUSDT  트리거", "12-05 03:00   진입 FLOWUSDT qty=2000 → 성공",
+        "12-05 04:00 숏 진입 TIAUSDT qty=905.2 → 성공"])
+    import subprocess as _sp
+    class _R: stdout = journal
+    _orig_run = E.subprocess.run
+    E.subprocess.run = lambda *a, **k: _R()
+    msgs = []
+    E.notify = lambda t: msgs.append(t)
+    bh = io.StringIO()
+    with contextlib.redirect_stdout(bh):
+        nodd = E.Trader.buy_history_report("2026-12-05 00:00")
+    E.subprocess.run = _orig_run
+    text = "\n".join(msgs)
+    check("정상 외 1개(APT)", nodd == 1 and "⚠️ APT 1차 2회 · 2차 2회" in text, text)
+    check("FLOW 는 정상(1차 1회·2차 1회)", "FLOW 1차 1회 · 2차 1회" in text and "⚠️ FLOW" not in text)
+    check("체결 수량을 순서대로 보여 준다", "39.9+93.0+40.0+99.9" in text)
+    check("숏 진입은 롱 매수로 세지 않는다", "TIA" not in text)
 
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
