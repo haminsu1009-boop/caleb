@@ -70,6 +70,7 @@ API 키:
 
 from __future__ import annotations
 import argparse
+import atexit
 import csv
 import gzip
 import inspect
@@ -196,7 +197,23 @@ def notify(text: str) -> None:
                           json={"chat_id": chat, "text": text}, timeout=15)
         except Exception as e:
             log.warning("텔레그램 알림 실패: %s", e)
-    threading.Thread(target=_send, daemon=True).start()
+    t = threading.Thread(target=_send, daemon=True)
+    _NOTIFY_THREADS[:] = [x for x in _NOTIFY_THREADS if x.is_alive()]
+    _NOTIFY_THREADS.append(t)
+    t.start()
+
+
+# 한 번 실행하고 끝나는 명령(--check, --buy-history, --trim-excess …)은 알림을 보내자마자 프로세스가 끝난다.
+# 알림 스레드는 daemon 이라 그때 같이 죽어서 메시지가 안 갈 수 있었다(2026-12-06). 종료 직전에 끝날 때까지 기다린다.
+_NOTIFY_THREADS: list = []
+
+
+def flush_notifications(timeout: float = 20.0) -> None:
+    for t in list(_NOTIFY_THREADS):
+        t.join(timeout)
+
+
+atexit.register(flush_notifications)
 
 
 def _px(x) -> str:
@@ -964,6 +981,8 @@ class Trader:
         text = "\n".join(lines)
         try:
             for k0 in range(0, len(text), 3800):          # 텔레그램 4096자 제한
+                if k0:
+                    time.sleep(0.7)                       # 순서가 뒤바뀌지 않도록
                 notify(text[k0:k0 + 3800])
         except Exception as e:
             log.warning("매수 기록 텔레그램 전송 실패: %s", e)

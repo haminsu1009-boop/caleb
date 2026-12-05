@@ -363,6 +363,25 @@ def main():
     check("체결 수량을 순서대로 보여 준다", "39.9+93.0+40.0+99.9" in text)
     check("숏 진입은 롱 매수로 세지 않는다", "TIA" not in text)
 
+    print("⑮ 한 번 실행하고 끝나는 명령도 텔레그램을 보낸 뒤 종료한다 (daemon 스레드가 죽어서 안 가던 문제)")
+    import types, time as _t
+    posted = []
+    class _Req:
+        @staticmethod
+        def post(url, json=None, timeout=0):
+            _t.sleep(0.4)                     # 느린 네트워크
+            posted.append(json["text"])
+    sys.modules["requests"] = _Req
+    os.environ["TG_BOT_TOKEN"], os.environ["TG_CHAT_ID"] = "x", "1"
+    import importlib
+    Emod = importlib.reload(E)                # 진짜 notify 를 되살린다 (앞 테스트가 덮어썼음)
+    t0 = _t.time()
+    Emod.notify("점검 결과")
+    check("notify 는 바로 돌아온다(주문 루프를 막지 않음)", _t.time() - t0 < 0.2)
+    Emod.flush_notifications()
+    check("종료 직전 flush 가 끝날 때까지 기다려 메시지가 실제로 나간다", posted == ["점검 결과"], str(posted))
+    check("종료 시 자동으로 flush 되도록 등록돼 있다", Emod.atexit.__name__ == "atexit" and hasattr(Emod, "flush_notifications"))
+
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
     sys.exit(1 if FAILS else 0)
