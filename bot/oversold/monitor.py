@@ -288,7 +288,9 @@ def hourly(ex, m: dict, now: datetime | None = None) -> str:
 
     rows, total, cum = [], 0.0, 0.0
     try:
-        for p in ex.session.get_positions(category="linear", settleCoin="USDT")["result"]["list"]:
+        plist = (ex.position_rows() if hasattr(ex, "position_rows")
+                 else ex.session.get_positions(category="linear", settleCoin="USDT")["result"]["list"])
+        for p in plist:
             if float(p.get("size") or 0) <= 0:
                 continue
             sym, side = p["symbol"], p["side"]

@@ -123,4 +123,4 @@
 | ✅ 적용됨(2026-12-01 사용자 지시): 횡보·약상승(BTC 60일 -5%초과~+10%) 새 롱 2배 (`bot/oversold/regime.py` MID_LO/MID_HI·`mid_regime`, `executor._long_leverage`, 테스트 `test_mid_regime.py`) | 이후 연구 기준선은 이 규칙 포함(약 41배·곡선 21.9%·1년손실 3.5%·2024~ 5.71배). `ml/strategy_health.py` 지갑 백테스트에는 아직 미반영 — 다음에 맞출 것 |
 | ✅ 적용됨(2026-12-02 사용자 지시): 주문 실패 처리 — 새 진입 전 증거금 95% 점검(백테스트 mcap 과 같음), 주문 예외는 그 신호만 건너뜀, 건너뜀·실패 알림은 종목·종류별 하루 1번 (`executor._margin_ok/_safe_order/_note_once`, 테스트 `test_order_guard.py`) | 2026-11-27 110007 51건 반복 재발 방지. 롱·숏·다이버·급락반등·2차 매수 모두 적용 |
 | 2차 매수를 더 깊게 (`ml/scale_in_depth.py`, 2026-12-05, 사용자 요청: RUNE 보고) | **기각** — 2차 트리거 -7~-20%: 47.2→32.0~13.8배, 곡선낙폭 21.9→27~34%. 1차 비율 20·40·50%도 전부 악화. -4%(50.9배)만 일부 좋아지나 1년손실 악화·이웃 값 불안정. -5% 유지 |
-
+| ✅ 적용됨(2026-12-05 사용자 지시): 포지션 20개 한도·중복 매수 사고 수정 (`executor.Exchange.position_rows/position_of`, `Trader._exchange_has/_margin_used/adopt_positions`, reconcile 개별 확인·수량 보정, 숏 배율 1배 복구, `--adopt`, 테스트 `test_position_guard.py`) | 원인: get_positions 기본 20개 → 열린 34개 중 14개가 목록에서 빠져 기록에서 지워지고 같은 코인을 재매수(RUNE 73→124.2개, TIA 숏 감소·2배). 서버: 봇 정지 → git pull → `--adopt` → 시작 |

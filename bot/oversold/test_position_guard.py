@@ -1,0 +1,210 @@
+"""
+bot/oversold/test_position_guard.py — 포지션 20개 한도·중복 매수 사고(2026-12-05) 재발 방지
+
+  실거래: 열린 포지션이 34개가 되자 get_positions 가 기본 20개만 줘서 나머지 14개가 "거래소가 닫았다"로
+  기록에서 지워졌고, 같은 코인을 또 샀다(RUNE 73→98.5→124.2개). TIA 숏은 롱 주문에 줄고 배율이 2배가 됐다.
+
+    python -m bot.oversold.test_position_guard
+"""
+from __future__ import annotations
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+
+import pandas as pd
+from bot.oversold import executor as E
+from bot.oversold import modules as MOD
+
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(f"  {'✅' if ok else '❌'} {name}" + (f" — {detail}" if detail else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def row(sym, side="Buy", size="10", avg="1.0", lev="2", im="5", created=1_764_900_000_000):
+    return {"symbol": sym, "side": side, "size": size, "avgPrice": avg, "markPrice": avg, "leverage": lev,
+            "positionIM": im, "createdTime": str(created), "stopLoss": "0", "takeProfit": "0", "positionIdx": 0}
+
+
+class PagedSession:
+    """limit 를 지키는 가짜 바이빗: 한 페이지에 limit(없으면 20)개, nextPageCursor 로 이어 준다."""
+    def __init__(self, rows):
+        self.rows, self.calls = rows, []
+
+    def get_positions(self, **kw):
+        self.calls.append(kw)
+        if "symbol" in kw:
+            return {"result": {"list": [r for r in self.rows if r["symbol"] == kw["symbol"]]}}
+        lim = int(kw.get("limit", 20))
+        start = int(kw.get("cursor") or 0)
+        chunk = self.rows[start:start + lim]
+        nxt = str(start + lim) if start + lim < len(self.rows) else ""
+        return {"result": {"list": chunk, "nextPageCursor": nxt}}
+
+
+def make_exchange(rows):
+    ex = E.Exchange.__new__(E.Exchange)
+    ex.live = True
+    ex.session = PagedSession(rows)
+    return ex
+
+
+class FakeEx:
+    live = True
+
+    def __init__(self, rows=None):
+        self.rows = rows or []
+        self.lev_calls, self.orders = [], []
+        self.hidden = set()          # 목록에서만 빠지는 종목 (개별 조회엔 보인다)
+
+    def positions(self):
+        return {r["symbol"]: dict(size=float(r["size"]), entry=float(r["avgPrice"]), side=r["side"],
+                                  lev=float(r["leverage"]), im=float(r["positionIM"]), mark=float(r["markPrice"]),
+                                  created=int(r["createdTime"]), stop=0.0, tp=0.0)
+                for r in self.rows if r["symbol"] not in self.hidden}
+
+    def position_of(self, sym):
+        return next((r for r in self.rows if r["symbol"] == sym), None)
+
+    def set_leverage(self, sym, lev):
+        self.lev_calls.append((sym, lev))
+
+    def klines(self, symbol, limit=200, interval=None):
+        return [[0, 1, 1, 1, 1]]
+
+    def spec(self, sym):
+        return {"step": 0.1, "min": 0.1}
+
+    def set_stop(self, *a, **k):
+        return True
+
+    def delisting(self):
+        return set()
+
+
+def trader(ex):
+    E.STATE_PATH = os.path.join(tempfile.mkdtemp(), "state.json")
+    sent = []
+    E.notify = lambda t: sent.append(t)
+    cfg = E.Config()
+    cfg.leverage = 4.0
+    return E.Trader(ex, cfg), sent
+
+
+def main():
+    ORIG_SYMBOLS = list(E.S.SYMBOLS)
+    print("① 포지션 목록은 끝 페이지까지 받는다")
+    rows = [row(f"C{i:02d}USDT") for i in range(34)]
+    ex = make_exchange(rows)
+    got = ex.positions()
+    check("34개 전부 받는다 (예전엔 20개)", len(got) == 34, f"{len(got)}개")
+    check("limit=200 으로 요청", ex.session.calls[0].get("limit") == 200, str(ex.session.calls[0]))
+    ex = make_exchange([row(f"D{i:03d}USDT") for i in range(450)])
+    check("페이지가 여러 개여도(450개) 전부", len(ex.positions()) == 450)
+    p = make_exchange([row("AAAUSDT", im="7.5", lev="2")]).positions()["AAAUSDT"]
+    check("증거금(im)·배율(lev)·생성시각을 담는다", p["im"] == 7.5 and p["lev"] == 2.0 and p["created"] > 0)
+    check("한 종목 따로 조회", make_exchange(rows).position_of("C03USDT") is not None and make_exchange(rows).position_of("ZZZUSDT") is None)
+
+    print("② 목록에서 빠져도 개별 조회에 있으면 기록을 지우지 않는다")
+    ex = FakeEx([row("RUNEUSDT"), row("TIAUSDT", side="Sell", lev="1")])
+    ex.hidden = {"RUNEUSDT"}
+    tr, sent = trader(ex)
+    tr.st["positions"] = {"RUNEUSDT": {"qty": 73.0, "entry": 0.45, "reserved": 66.0, "lev": 2.0}}
+    tr.st["mod_positions"] = {"TIAUSDT": {"kind": "short", "side": "Sell", "qty": 1, "entry": 0.3, "reserved": 100.0, "signal_bar": 0}}
+    tr.reconcile(startup=False)
+    tr.reconcile(startup=False)
+    check("두 번 연속 빠져도 개별 조회에 있으면 유지", "RUNEUSDT" in tr.st["positions"])
+    check("'롱 종료' 알림이 안 나간다", not any("롱 종료" in t for t in sent), str(sent))
+    check("불일치 경고는 한 번", len([t for t in sent if "목록 불일치" in t]) == 1, str(sent))
+    ex.rows = [r for r in ex.rows if r["symbol"] != "RUNEUSDT"]
+    tr.reconcile(startup=False)
+    tr.reconcile(startup=False)
+    check("개별 조회에도 없으면(진짜 닫힘) 지운다", "RUNEUSDT" not in tr.st["positions"])
+    check("'롱 종료' 알림", any("롱 종료 RUNEUSDT" in t for t in sent))
+
+    print("③ 거래소에 이미 있는 종목은 새로 사지 않는다")
+    ex = FakeEx([row("VETUSDT", side="Sell", lev="1", size="500", avg="0.01")])
+    tr, sent = trader(ex)
+    tr._live_pos = ex.positions()
+    check("롱·숏 불문 보유 중이면 True", tr._exchange_has("VETUSDT") and not tr._exchange_has("XRPUSDT"))
+    E.S.SYMBOLS = ["VETUSDT", "XRPUSDT"]
+    placed = []
+    class Ex2(FakeEx):
+        def daily(self, sym, limit=600):
+            dt = pd.date_range("2026-01-01", periods=80, freq="D")
+            return pd.DataFrame({"dt": dt, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0})
+        def set_isolated(self, sym, lev): return True
+        def open_long(self, sym, qty, stop, take_profit=None): placed.append(sym); return True
+        open_short = open_long
+    ex2 = Ex2([row("VETUSDT", side="Sell", lev="1", size="500", avg="0.01")])
+    tr, sent = trader(ex2)
+    tr._live_pos = ex2.positions()
+    MOD.evaluate_short = lambda sym, d: None
+    MOD.evaluate_div = lambda sym, d: MOD.Signal(symbol=sym, kind="div", side="Buy", price=1.0, bar_time=0, hold_bars=10)
+    tr._daily_pass(1000.0, True)
+    check("모듈 신호도 거래소 보유 종목은 건너뛰고 나머지만 진입", placed == ["XRPUSDT"], str(placed))
+    check("배율을 건드리지 않는다", ("VETUSDT", 1) not in ex2.lev_calls and not any(c[0] == "VETUSDT" for c in ex2.lev_calls), str(ex2.lev_calls))
+
+    E.S.SYMBOLS = ORIG_SYMBOLS
+    print("④ 증거금은 기록과 거래소 중 큰 쪽")
+    ex = FakeEx([row("AAAUSDT", im="300")])
+    tr, _ = trader(ex)
+    tr._live_pos = ex.positions()
+    tr.st["positions"] = {"BBBUSDT": {"reserved": 80.0, "lev": 4.0}}
+    check("기록 20 < 실제 300 → 300", abs(tr._margin_used() - 300.0) < 1e-9, f"{tr._margin_used()}")
+    tr.st["mod_positions"] = {"X": {"reserved": 500.0}}
+    check("기록 520 > 실제 300 → 520", abs(tr._margin_used() - 520.0) < 1e-9, f"{tr._margin_used()}")
+
+    print("⑤ 숏 배율이 1배가 아니면 되돌린다 (TIA 2배 사고)")
+    ex = FakeEx([row("TIAUSDT", side="Sell", lev="2", size="860.5", avg="0.335")])
+    tr, _ = trader(ex)
+    tr.st["mod_positions"] = {"TIAUSDT": {"kind": "short", "side": "Sell", "qty": 860.5, "entry": 0.335, "reserved": 288.0,
+                                          "stop": 0.469, "signal_bar": 0, "opened_at": datetime.now(timezone.utc).isoformat()}}
+    tr._manage_shorts()
+    check("set_leverage(TIA, 1)", ex.lev_calls == [("TIAUSDT", 1)], str(ex.lev_calls))
+    tr._manage_shorts()
+    check("같은 날 반복하지 않는다", len(ex.lev_calls) == 1)
+
+    print("⑥ --adopt: 거래소에만 있는 포지션을 기록에 올린다")
+    ex = FakeEx([row("RUNEUSDT", size="124.2", avg="0.4335", lev="2"), row("TIAUSDT", side="Sell", size="860.5", avg="0.335", lev="1"),
+                 row("BTCUSDT", size="1", avg="50000", lev="2"), row("NOTMINEUSDT", size="1")])
+    tr, _ = trader(ex)
+    tr.st["positions"] = {"BTCUSDT": {"qty": 1}}          # 이미 기록에 있는 건 건드리지 않는다
+    n = tr.adopt_positions(yes=True)
+    check("봇 종목 중 기록에 없는 2개만 올림", n == 2 and set(tr.st["positions"]) == {"BTCUSDT", "RUNEUSDT"}
+          and set(tr.st["mod_positions"]) == {"TIAUSDT"}, f"{n}")
+    r = tr.st["positions"]["RUNEUSDT"]
+    check("롱: 수량 124.2·평단·배율·2차 완료·손절 평단-40%", r["qty"] == 124.2 and r["lev"] == 2.0 and r["tranche"] == 2
+          and abs(r["stop"] - 0.4335 * 0.6) < 1e-9 and r.get("adopted"), str(r))
+    m = tr.st["mod_positions"]["TIAUSDT"]
+    check("숏: 주봉 숏으로, 손절 평단+40%, 신호봉은 그 주 월요일", m["kind"] == "short" and abs(m["stop"] - 0.335 * 1.4) < 1e-9
+          and datetime.fromtimestamp(m["signal_bar"] / 1000, timezone.utc).weekday() == 0, str(m))
+    check("봇 종목이 아닌 건 올리지 않는다", "NOTMINEUSDT" not in tr.st["positions"])
+    check("다시 해도 올릴 게 없다", tr.adopt_positions(yes=True) == 0)
+
+    print("⑦ 수량이 어긋난 기록은 거래소 기준으로 고친다")
+    ex = FakeEx([row("RUNEUSDT", size="124.2", avg="0.4335"), row("TIAUSDT", side="Sell", lev="1", size="860.5", avg="0.335")])
+    tr, sent = trader(ex)
+    tr.st["positions"] = {"RUNEUSDT": {"qty": 25.7, "entry": 0.40, "reserved": 20.0, "lev": 2.0, "full_notional": 20.0}}
+    tr.st["mod_positions"] = {"TIAUSDT": {"kind": "short", "side": "Sell", "qty": 905.2, "entry": 0.335, "reserved": 300.0, "signal_bar": 0}}
+    tr.reconcile(startup=False)
+    check("롱 수량 25.7 → 124.2, 평단도", tr.st["positions"]["RUNEUSDT"]["qty"] == 124.2 and tr.st["positions"]["RUNEUSDT"]["entry"] == 0.4335)
+    check("숏 수량 905.2 → 860.5", tr.st["mod_positions"]["TIAUSDT"]["qty"] == 860.5)
+    check("알림은 한 번", len([t for t in sent if "기록 수량" in t]) == 1, str(sent))
+    tr.reconcile(startup=False)
+    check("맞춘 뒤엔 다시 안 건드린다", len([t for t in sent if "기록 수량" in t]) == 1)
+
+    print()
+    print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == "__main__":
+    main()

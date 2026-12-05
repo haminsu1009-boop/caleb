@@ -371,8 +371,7 @@ class Exchange:
         if not self.live:
             return "one-way"
         try:
-            r = self.session.get_positions(category="linear", settleCoin="USDT")
-            rows = r["result"]["list"]
+            rows = self.position_rows()
         except Exception:
             return "unknown"
         if not rows:
@@ -387,18 +386,50 @@ class Exchange:
         r = self.session.get_wallet_balance(accountType="UNIFIED", coin="USDT")
         return float(r["result"]["list"][0]["totalEquity"])
 
+    def position_rows(self) -> list:
+        """열린 포지션 원본 행 전부. **끝 페이지까지** 받는다.
+
+        바이빗 get_positions 는 limit 를 안 주면 20개까지만 준다. 급락장에서 열린 롱이 34개가 되자
+        나머지 14개가 목록에서 빠졌고, 봇이 그 코인들을 "거래소가 닫았다"고 기록에서 지운 뒤 같은
+        코인을 또 샀다(2026-12-05: RUNE 73→98.5→124.2개, TIA 숏은 롱 주문에 줄고 배율이 2배로 바뀜).
+        """
+        rows, cursor = [], None
+        for _ in range(50):
+            kw = dict(category="linear", settleCoin="USDT", limit=200)
+            if cursor:
+                kw["cursor"] = cursor
+            res = self.session.get_positions(**kw)["result"]
+            rows += res.get("list", []) or []
+            cursor = res.get("nextPageCursor") or None
+            if not cursor:
+                break
+        return rows
+
+    def position_of(self, symbol: str):
+        """한 종목 포지션을 따로 조회한다. 없으면 None. 조회가 실패하면 예외를 그대로 올린다(모르면 지우지 않기 위해)."""
+        if not self.live:
+            return None
+        r = self.session.get_positions(category="linear", symbol=symbol)
+        for p in r["result"]["list"]:
+            if float(p.get("size") or 0) > 0:
+                return p
+        return None
+
     def positions(self) -> dict:
         if not self.live:
             return {}
-        r = self.session.get_positions(category="linear", settleCoin="USDT")
         out = {}
-        for p in r["result"]["list"]:
+        for p in self.position_rows():
             if float(p["size"]) > 0:
                 sl = p.get("stopLoss") or "0"
                 tp = p.get("takeProfit") or "0"
                 out[p["symbol"]] = {"size": float(p["size"]),
                                     "entry": float(p["avgPrice"]),
                                     "side": p["side"],
+                                    "lev": float(p.get("leverage") or 0),
+                                    "im": float(p.get("positionIM") or 0),
+                                    "mark": float(p.get("markPrice") or 0),
+                                    "created": int(p.get("createdTime") or 0),
                                     "stop": float(sl) if sl not in ("", "0") else 0.0,
                                     "tp": float(tp) if tp not in ("", "0") else 0.0}
         return out
@@ -718,6 +749,7 @@ class Trader:
         if not self.ex.live:
             return
         actual = self.ex.positions()
+        self._live_pos = actual               # 이번 틱의 거래소 실제 포지션 (진입 전 중복 확인에 쓴다)
         tracked = self.st["positions"]
         mods = self.st.setdefault("mod_positions", {})
         # 점검 중엔 두 번 연속 없을 때만 지운다 — 방금 낸 주문이 포지션 목록에
@@ -731,6 +763,25 @@ class Trader:
             miss[sym] = miss.get(sym, 0) + 1
             if startup or miss[sym] >= 2:
                 gone[sym] = miss.pop(sym)
+        # 목록에서 빠졌어도 그 종목만 따로 물어 확인한다. 목록은 페이지 한도·지연으로 빠질 수 있다.
+        # 확인이 실패하면 "모른다"이므로 지우지 않는다 (2026-12-05 중복 매수 사고).
+        chk = getattr(self.ex, "position_of", None)
+        if chk and gone:
+            kept = []
+            for sym in list(gone):
+                try:
+                    still = chk(sym) is not None
+                except Exception as e:
+                    log.warning("  %s 개별 조회 실패 — 기록을 유지합니다: %s", sym, e)
+                    still = True
+                if still:
+                    gone.pop(sym)
+                    miss.pop(sym, None)
+                    kept.append(sym)
+            if kept:
+                log.warning("포지션 목록에서 빠졌지만 개별 조회엔 있음 — 기록 유지: %s", ", ".join(kept))
+                self._note_once("-", "mismatch",
+                                f"⚠️ 포지션 목록 불일치 {len(kept)}건 — 기록을 지우지 않았습니다: {', '.join(kept[:8])}")
         self._miss = miss
         say = log.warning if startup else log.info
         for sym in gone:
@@ -749,6 +800,25 @@ class Trader:
                 notify(f"⚪ {mods[sym]['kind']} 종료 {sym}\n거래소에서 손절이 체결됐습니다 "
                        "(손익은 다음 정각 결과 알림에)")
                 mods.pop(sym)
+        # 수량이 어긋난 기록은 거래소 기준으로 고친다. 그래야 시간청산이 실제 물량 전부를 닫는다
+        # (중복 매수로 합쳐진 RUNE 124.2개를 기록상 25.7개만 청산하는 일을 막는다).
+        fixed = []
+        for book, side in ((tracked, "Buy"), (mods, None)):
+            for sym, p in book.items():
+                a_ = actual.get(sym)
+                if not a_ or not p.get("qty") or (side and a_["side"] != side):
+                    continue
+                if abs(a_["size"] / p["qty"] - 1) > 0.02 and (side or a_["side"] == p.get("side")):
+                    fixed.append(f"{sym} {p['qty']:g}→{a_['size']:g}")
+                    p["qty"] = a_["size"]
+                    p["entry"] = a_["entry"]
+                    if "full_notional" in p:
+                        p["full_notional"] = max(p["full_notional"], a_["size"] * a_["entry"])
+                    p["reserved"] = max(p.get("reserved", 0.0), a_["size"] * a_["entry"])
+        if fixed:
+            log.warning("기록 수량을 거래소 기준으로 고침: %s", ", ".join(fixed))
+            self._note_once("-", "qtyfix", f"🔧 기록 수량을 거래소 기준으로 고쳤습니다: {', '.join(fixed[:6])}")
+            save_state(self.st)
         if startup:
             for sym, p in actual.items():
                 if sym not in tracked and sym not in mods and sym in S.SYMBOLS:
@@ -756,6 +826,52 @@ class Trader:
                                 "건드리지 않는다", sym)
         if startup or gone:
             save_state(self.st)
+
+    def adopt_positions(self, yes: bool = False) -> int:
+        """거래소에는 있는데 봇 기록에 없는 포지션을 기록에 올린다 (`--adopt`). 주문은 내지 않는다.
+
+        봇이 꺼져 있는 동안 실행해야 한다(상태 파일을 같이 쓰므로).
+        롱(매수)은 과매도 롱으로, 숏(매도)은 주봉 숏으로 가정한다. 시간청산은 거래소의 포지션 생성 시각 기준.
+        분할매수는 이미 끝난 것으로 본다(tranche=2, 더 사지 않는다).
+        """
+        actual = self.ex.positions()
+        self._live_pos = actual
+        tracked, mods = self.st["positions"], self.st.setdefault("mod_positions", {})
+        todo = {s_: v for s_, v in actual.items()
+                if s_ in S.SYMBOLS and s_ not in tracked and s_ not in mods}
+        if not todo:
+            print("  기록에 올릴 포지션이 없습니다 (거래소와 봇 기록이 같습니다).")
+            return 0
+        print(f"\n  거래소에만 있는 포지션 {len(todo)}개:")
+        for s_, v in sorted(todo.items()):
+            print(f"    {s_:11s} {'롱' if v['side'] == 'Buy' else '숏'} {v['size']:g}개  평단 {v['entry']:.6g}  "
+                  f"{v['lev']:g}x  손절 {v['stop']:.6g}  익절 {v['tp']:.6g}")
+        if not yes and input("\n  이 포지션들을 봇이 관리하도록 기록에 올릴까요? (y 입력): ").strip().lower() != "y":
+            print("  중단했습니다.")
+            return 0
+        for s_, v in todo.items():
+            created = v["created"] or int(time.time() * 1000)
+            iso = datetime.fromtimestamp(created / 1000, timezone.utc).isoformat()
+            if v["side"] == "Buy":
+                lev = v["lev"] or self.cfg.leverage
+                notional = v["size"] * v["entry"]
+                tracked[s_] = {"qty": v["size"], "entry": v["entry"], "stop": S.stop_price(v["entry"]),
+                               "lev": lev, "tp": v["tp"] or None,
+                               "entry_bar": (created // BAR_MS) * BAR_MS, "tranche": 2,
+                               "notional": notional, "reserved": notional,
+                               "full_notional": notional, "trigger": 0.0,
+                               "opened_at": iso, "adopted": True}
+            else:
+                d = datetime.fromtimestamp(created / 1000, timezone.utc)
+                monday = (d - timedelta(days=d.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+                notional = v["size"] * v["entry"]
+                mods[s_] = {"kind": "short", "side": "Sell", "qty": v["size"], "entry": v["entry"],
+                            "stop": MOD.stop_price(v["entry"], "Sell", MOD.SHORT_STOP),
+                            "signal_bar": int(monday.timestamp() * 1000), "reserved": notional,
+                            "opened_at": iso, "adopted": True}
+        save_state(self.st)
+        print(f"\n  ✅ {len(todo)}개를 기록에 올렸습니다. 이제 봇을 시작하면 손절·익절 갱신·시간청산·트레일을 관리합니다.")
+        return len(todo)
 
     def _relock_after_loss(self, sym: str, p: dict) -> str:
         """거래소가 롱을 손실로 닫았으면(4배 강제청산) 재매수를 잠근다.
@@ -905,9 +1021,20 @@ class Trader:
         return sum(p["reserved"] for p in self.st.get("mod_positions", {}).values())
 
     def _margin_used(self) -> float:
-        """열린 포지션의 증거금 합(USDT). 롱은 예약 명목 ÷ 배율(2차분 포함), 숏·다이버·급락반등은 1배라 명목 그대로."""
+        """열린 증거금 합(USDT). 봇 기록 기준(롱은 예약 명목 ÷ 배율 — 아직 안 산 2차분 포함, 숏·다이버·급락반등은 1배)과
+        거래소가 말하는 실제 증거금(positionIM) 중 큰 쪽을 쓴다. 기록이 틀어져도 모자라게 세지 않도록."""
         longs = sum(p["reserved"] / (p.get("lev") or self.cfg.leverage) for p in self.st["positions"].values())
-        return longs + self._mod_gross()
+        booked = longs + self._mod_gross()
+        live = sum(float(v.get("im") or 0) for v in getattr(self, "_live_pos", {}).values())
+        return max(booked, live)
+
+    def _exchange_has(self, sym: str) -> bool:
+        """거래소에 이 종목 포지션이 이미 있는가(롱·숏 모두). 봇 기록과 무관하게 새 주문을 막는 마지막 안전장치.
+
+        단방향 모드에서 반대 방향 주문은 기존 포지션을 줄이고, 같은 방향 주문은 합쳐진다. 그리고 주문 전에
+        배율을 바꾸면 기존 포지션 배율도 바뀐다(TIA 숏이 2배로 바뀜). 그래서 있으면 아예 건드리지 않는다.
+        """
+        return bool(getattr(self.ex, "live", False)) and sym in getattr(self, "_live_pos", {})
 
     def _note_once(self, sym: str, kind: str, text: str) -> None:
         """같은 종목·종류의 진입 건너뜀/실패 알림은 하루(UTC) 한 번만 보낸다."""
@@ -1012,6 +1139,8 @@ class Trader:
             # ② 신규 판정
             if not can_enter or sym in self._held_symbols() or sym in self.ex.delisting():
                 continue
+            if self._exchange_has(sym):
+                continue          # 거래소에 이미 포지션이 있다 (롱·숏 불문) — 건드리지 않는다
             sig = None
             if REG.enabled("short", mode):
                 sig = MOD.evaluate_short(sym, d)
@@ -1063,6 +1192,8 @@ class Trader:
                    equity: float, gross: float, cap: float) -> bool:
         """급락반등 진입. 익절·손절을 함께 걸어 거래소에 맡긴다."""
         notional = equity * self.cfg.per_trade_crash      # 배율 1배
+        if self._exchange_has(sym):
+            return False
         if gross + notional > cap:
             log.info("  급락반등 신호 %s — 총노출 상한 초과로 건너뜀", sym)
             return False
@@ -1156,6 +1287,15 @@ class Trader:
             if self.ex.live and lp is None:
                 continue                       # reconcile이 따로 처리한다
             entry = lp["entry"] if lp else p["entry"]
+            if lp and lp.get("lev") and abs(lp["lev"] - 1.0) > 1e-9:
+                # 숏은 1배다. 같은 종목에 롱 주문이 나가며 배율이 바뀐 적이 있다(2026-12-05 TIA 2배).
+                today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                tried = getattr(self, "_lev_try", {})
+                if tried.get(sym) != today:
+                    tried[sym] = today
+                    self._lev_try = tried
+                    log.warning("  🔧 %s 숏 배율 %gx → 1x 로 되돌립니다", sym, lp["lev"])
+                    self.ex.set_leverage(sym, 1)
             want = MOD.stop_price(entry, "Sell", MOD.SHORT_STOP)
             have = lp.get("stop", 0.0) if lp else want
             if have <= 0 or abs(have / want - 1) > 0.005:
@@ -1388,6 +1528,10 @@ class Trader:
             log.info("🔔 신호 %s  종가 %.6g  20MA대비 %.1f%%  →  1차 진입 %.6g USDT (%.4g개)"
                      "  · 2차 트리거 %.6g%s", sym, sig.close, sig.vs_ma20, notional1, qty1, trigger,
                      f"  · 목표 {tp1:.6g}" if tp1 else "  · 목표 없음(상단이 진입가 아래)")
+            if self._exchange_has(sym):
+                log.warning("  신호 %s — 거래소에 이미 포지션이 있어 사지 않습니다 (봇 기록과 어긋남)", sym)
+                self._note_once(sym, "dup", f"⚠️ 롱 신호 {sym} 건너뜀 — 거래소에 이미 포지션이 있음 (봇 기록과 어긋남, --adopt 로 맞출 수 있음)")
+                continue
             if not self._margin_ok(sym, "long", full_notional / long_lev, equity):
                 continue
             self.ex.set_leverage(sym, long_lev)
@@ -1845,6 +1989,9 @@ def main():
     ap.add_argument("--regime", choices=REG.MODES,
                     help="국면 스위치를 바꾸고 종료 (봇이 돌고 있어도 다음 틱에 반영된다)")
     ap.add_argument("--note", default="", help="--regime 과 함께 남길 메모")
+    ap.add_argument("--adopt", action="store_true",
+                    help="거래소에만 있는 포지션을 봇 기록에 올리고 종료 (봇을 멈춘 상태에서, 주문은 내지 않는다)")
+    ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s",
@@ -1864,6 +2011,11 @@ def main():
         raise SystemExit(whoami(Exchange(live=True)))
     if a.status:
         raise SystemExit(status(Exchange(live=True), cfg))
+    if a.adopt:
+        STATE_PATH = LIVE_STATE_PATH
+        log.info(f"상태 파일: {STATE_PATH}")
+        Trader(Exchange(live=True), cfg).adopt_positions(yes=a.yes)
+        return
 
     if a.live_nonint:
         if os.getenv("OS_CONFIRM_LIVE") != "START":
