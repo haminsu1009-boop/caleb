@@ -825,8 +825,7 @@ class Trader:
                         p["tranche"] = 2          # 기록보다 거래소 물량이 크다 = 이미 더 샀다. 2차를 또 사지 않는다
                     p["qty"] = a_["size"]
                     p["entry"] = a_["entry"]
-                    if "full_notional" in p:
-                        p["full_notional"] = max(p["full_notional"], a_["size"] * a_["entry"])
+                    # full_notional(계획 물량)은 건드리지 않는다 — 정리(--trim-excess)가 "계획 대비 얼마나 큰가"의 기준으로 쓴다
                     p["reserved"] = max(p.get("reserved", 0.0), a_["size"] * a_["entry"])
         if fixed:
             log.warning("기록 수량을 거래소 기준으로 고침: %s", ", ".join(fixed))
@@ -901,26 +900,32 @@ class Trader:
         for sym, v in sorted(actual.items()):
             if sym not in S.SYMBOLS or v["side"] != "Buy" or v["lev"] < 2 or (only and sym not in only):
                 continue
-            im = v["size"] * v["entry"] / v["lev"]
-            if im <= 1.2 * norm_im:
+            # 정상 크기의 기준: 봇 기록에 그 거래의 계획 물량(full_notional)이 있으면 그것, 없으면 지금 자본 × 1.5% × 배율.
+            # (자본이 줄어든 뒤에는 자본 기준이 정상 포지션도 커 보이게 만든다.)
+            rec = self.st["positions"].get(sym) or {}
+            plan = float(rec.get("full_notional") or 0)
+            target_notional = plan if plan > 0 else norm_im * v["lev"]
+            cur_notional = v["size"] * v["entry"]
+            if cur_notional <= 1.2 * target_notional:
                 continue
+            im = cur_notional / v["lev"]
             spec = self.ex.spec(sym)
-            target = round_qty(norm_im * v["lev"] / v["entry"], spec, v["entry"])
+            target = round_qty(target_notional / v["entry"], spec, v["entry"])
             excess = round_qty(v["size"] - target, spec)
             if target > 0 and excess > 0:
-                todo.append((sym, v, im, target, excess))
+                todo.append((sym, v, cur_notional / target_notional, target, excess))
         print(f"\n  자본 {equity:,.2f} USDT · 정상 거래 1건 증거금 {norm_im:,.2f} USDT (자본의 {self.cfg.per_trade*100:.1f}%)")
         if not todo:
             print("  정상 크기를 넘는 롱이 없습니다.")
             return 0
         print(f"  정상 크기보다 큰 롱 {len(todo)}개:")
-        print(f"    {'종목':11s}{'현재 수량':>10s}{'정상 수량':>10s}{'줄일 수량':>10s}{'배율':>5s}{'증거금':>9s}{'정상의':>7s}")
-        for sym, v, im, target, excess in todo:
-            print(f"    {sym:11s}{v['size']:>10g}{target:>10g}{excess:>10g}{v['lev']:>4g}x{im:>9.2f}{im / norm_im:>6.1f}x")
+        print(f"    {'종목':11s}{'현재 수량':>10s}{'정상 수량':>10s}{'줄일 수량':>10s}{'배율':>5s}{'정상의':>7s}")
+        for sym, v, ratio, target, excess in todo:
+            print(f"    {sym:11s}{v['size']:>10g}{target:>10g}{excess:>10g}{v['lev']:>4g}x{ratio:>6.1f}x")
         # 긴 목록은 화면 캡처 대신 텔레그램으로도 보낸다 (한 줄에 한 종목)
         lines = [f"📋 정상보다 큰 롱 {len(todo)}개 (정상 증거금 {norm_im:,.1f} USDT)"]
-        lines += [f"{sym[:-4]} {v['size']:g}→{target:g} (−{excess:g}) · {v['lev']:g}x · 정상의 {im / norm_im:.1f}배"
-                  for sym, v, im, target, excess in todo]
+        lines += [f"{sym[:-4]} {v['size']:g}→{target:g} (−{excess:g}) · {v['lev']:g}x · 정상의 {ratio:.1f}배"
+                  for sym, v, ratio, target, excess in todo]
         try:
             notify("\n".join(lines)[:3900])
         except Exception:
@@ -932,7 +937,7 @@ class Trader:
             print("  중단했습니다.")
             return 0
         done = 0
-        for sym, v, im, target, excess in todo:
+        for sym, v, ratio, target, excess in todo:
             try:
                 ok = self.ex.close_long(sym, excess, "중복 매수분 정리")
             except Exception as e:

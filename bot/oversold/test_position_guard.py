@@ -275,6 +275,21 @@ def main():
     tr._try_scale_in("RUNEUSDT", tr.st["positions"]["RUNEUSDT"], 0.40)
     check("정상적인 1차(30%)만 있으면 2차를 산다", len(ex.orders) == 1 and ex.orders[0][0] == "RUNEUSDT", str(ex.orders))
 
+    print("⑪ --trim-excess 는 봇 기록의 계획 물량을 기준으로 삼는다 (APT 실제 값)")
+    rows = [row("APTUSDT", size="232.8", avg="0.3025", lev="2"),      # 계획 41.43 USDT 인데 실제 70.4 → 1.7배
+            row("FLOWUSDT", size="3000", avg="0.0095", lev="2")]       # 계획대로 → 정상
+    E.S.SYMBOLS = ["APTUSDT", "FLOWUSDT"]
+    ex = Ex3(rows)
+    tr, _ = trader(ex)
+    tr.st["positions"] = {"APTUSDT": {"qty": 232.8, "entry": 0.3025, "full_notional": 41.4265, "reserved": 41.4},
+                          "FLOWUSDT": {"qty": 3000, "entry": 0.0095, "full_notional": 28.0, "reserved": 28.0}}
+    builtins.input = lambda *a, **k: "TRIM"
+    tr.trim_excess()
+    d = dict(ex.orders)
+    check("APT 만 정리 (FLOW 는 계획대로라 제외)", set(d) == {"APTUSDT"}, str(ex.orders))
+    check("APT: 계획 41.43 USDT ÷ 0.3025 = 약 137개로 줄인다 (줄일 수량 약 95.8)", abs(d["APTUSDT"] - 95.8) < 0.3, str(d))
+    E.S.SYMBOLS = ORIG_SYMBOLS
+
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
     sys.exit(1 if FAILS else 0)
