@@ -125,4 +125,5 @@
 | 2차 매수를 더 깊게 (`ml/scale_in_depth.py`, 2026-12-05, 사용자 요청: RUNE 보고) | **기각** — 2차 트리거 -7~-20%: 47.2→32.0~13.8배, 곡선낙폭 21.9→27~34%. 1차 비율 20·40·50%도 전부 악화. -4%(50.9배)만 일부 좋아지나 1년손실 악화·이웃 값 불안정. -5% 유지 |
 | ✅ 적용됨(2026-12-05 사용자 지시): 포지션 20개 한도·중복 매수 사고 수정 (`executor.Exchange.position_rows/position_of`, `Trader._exchange_has/_margin_used/adopt_positions`, reconcile 개별 확인·수량 보정, 숏 배율 1배 복구, `--adopt`, 테스트 `test_position_guard.py`) | 원인: get_positions 기본 20개 → 열린 34개 중 14개가 목록에서 빠져 기록에서 지워지고 같은 코인을 재매수(RUNE 73→124.2개, TIA 숏 감소·2배). 서버: 봇 정지 → git pull → `--adopt` → 시작 |
 | ✅ 적용됨(2026-12-05 사용자 지시): TIA 숏 2배 유지(숏 배율 복구는 `OS_RESTORE_SHORT_LEV=1` 일 때만), `--trim-excess` 로 중복 매수분 정리(정상 증거금 = 자본×1.5%, 목록 확인 후 TRIM 입력, `--only` 로 종목 지정) | 정상 크기 기준은 현재 폭락장 배율(2배)이라 4배로 산 정상 포지션은 줄이지 않도록 `--only` 사용 권장 |
+| 📌 사고 수습 완료(2026-12-06): 12/05 중복 매수 — `reports/incidents/2026-12-05-duplicate-buys.md` | 정리 후 `이상 없음`. 이후 연구 기준선은 정상 크기 포지션 기준. `test_replay` 기존 실패 1건은 별도 조사 |
 
