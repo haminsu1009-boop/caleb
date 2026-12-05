@@ -435,6 +435,24 @@ class Exchange:
                 return p
         return None
 
+    def executions(self, start_ms: int, end_ms: int) -> list:
+        """체결 내역(거래소 기록). 바이빗 한도(조회 구간 7일 이하)에 맞춰 6일씩 끊고, 페이지는 끝까지 받는다."""
+        rows, t = [], start_ms
+        while t < end_ms:
+            t2 = min(t + 6 * 86400_000, end_ms)
+            cursor = None
+            for _ in range(200):
+                kw = dict(category="linear", startTime=t, endTime=t2, limit=100, execType="Trade")
+                if cursor:
+                    kw["cursor"] = cursor
+                res = self.session.get_executions(**kw)["result"]
+                rows += res.get("list", []) or []
+                cursor = res.get("nextPageCursor") or None
+                if not cursor:
+                    break
+            t = t2
+        return rows
+
     def positions(self) -> dict:
         if not self.live:
             return {}
@@ -957,13 +975,68 @@ class Trader:
         return issues
 
     @staticmethod
-    def buy_history_report(since: str = "2026-12-05 00:00") -> int:
-        """서비스 로그에서 코인별 1차·2차 매수 횟수를 세어 텔레그램으로 보낸다 (`--buy-history`, 읽기 전용).
+    def buy_history_report(ex, since: str = "2026-12-05 00:00") -> int:
+        """거래소 체결 내역으로 코인별 매수 주문을 세어 텔레그램으로 보낸다 (`--buy-history`, 읽기 전용).
+
+        로그는 오래되면 사라지지만 거래소 체결 내역은 남는다. 정상이면 한 코인에 매수 주문이 1차·2차 두 번(30%·70%)이고,
+        세 번 이상이면 ⚠️ 로 표시한다. 같은 주문의 여러 체결은 한 주문으로 합친다. 시각은 한국 시간.
+        숏을 줄인 매수(TIA처럼 반대 방향 주문)는 따로 보여 준다.
+        """
+        start = int(datetime.strptime(since, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp() * 1000)
+        try:
+            rows = ex.executions(start, int(time.time() * 1000))
+        except Exception as e:
+            log.warning("체결 내역 조회 실패 — 로그로 대신 셉니다: %s", e)
+            return Trader.buy_history_from_logs(since)
+        KST = timezone(timedelta(hours=9))
+        orders, reduced = {}, {}
+        for r in rows:
+            if r.get("side") != "Buy":
+                continue
+            sym, qty, px = r["symbol"], float(r.get("execQty") or 0), float(r.get("execPrice") or 0)
+            ts = int(r.get("execTime") or 0)
+            if float(r.get("closedSize") or 0) > 0:               # 숏을 닫은 매수
+                reduced.setdefault(sym, []).append(qty)
+                continue
+            o = orders.setdefault(sym, {}).setdefault(r.get("orderId") or f"{ts}", {"ts": ts, "qty": 0.0, "usd": 0.0})
+            o["ts"] = min(o["ts"], ts) if o["ts"] else ts
+            o["qty"] += qty
+            o["usd"] += qty * px
+        lines_by = {}
+        for sym, od in orders.items():
+            seq = sorted(od.values(), key=lambda o: o["ts"])
+            tot_q, tot_u = sum(o["qty"] for o in seq), sum(o["usd"] for o in seq)
+            parts = " · ".join(f"{datetime.fromtimestamp(o['ts'] / 1000, KST):%d일%H:%M} {o['qty']:g}" for o in seq)
+            lines_by[sym] = (len(seq), f"{sym[:-4]} 매수 {len(seq)}건 [{parts}] 합 {tot_q:g}개 ≈ {tot_u:.1f} USDT")
+        odd = sorted(x for x, (n, _) in lines_by.items() if n >= 3)
+        ok = sorted(x for x in lines_by if x not in odd)
+        head = (f"🧾 매수 체결 ({since} UTC 이후) · 롱 매수 코인 {len(lines_by)}개 · ⚠️ 3건 이상 {len(odd)}개"
+                f" (정상 = 1차·2차 2건 이하)")
+        lines = [head] + [f"⚠️ {lines_by[x][1]}" for x in odd] + [lines_by[x][1] for x in ok]
+        if reduced:
+            lines.append("숏을 줄인 매수: " + ", ".join(f"{x[:-4]} {sum(v):g}개" for x, v in sorted(reduced.items())))
+        text = "\n".join(lines)
+        try:
+            for k0 in range(0, len(text), 3800):
+                if k0:
+                    time.sleep(0.7)
+                notify(text[k0:k0 + 3800])
+        except Exception as e:
+            log.warning("매수 체결 텔레그램 전송 실패: %s", e)
+        print(f"  롱 매수 코인 {len(lines_by)}개 · 3건 이상 {len(odd)}개: {', '.join(x[:-4] for x in odd) or '없음'}"
+              f"{' · 숏 줄인 매수 ' + ', '.join(x[:-4] for x in reduced) if reduced else ''} (상세는 텔레그램으로 보냈습니다)")
+        return len(odd)
+
+    @staticmethod
+    def buy_history_from_logs(since: str = "2026-12-05 00:00") -> int:
+        """(보조) 서비스 로그에서 코인별 1차·2차 매수 횟수를 센다. 로그가 오래되면 사라질 수 있다.
 
         정상이면 코인마다 1차 1번, 2차 1번이다. 그보다 많으면 ⚠️ 로 표시한다. 성공한 매수 수량(순서대로)도 같이 보여 준다.
         """
-        out = subprocess.run(["journalctl", "-u", "oversold-bot", "--since", since, "--no-pager"],
-                             capture_output=True, text=True, timeout=180).stdout
+        cp = subprocess.run(["journalctl", "-u", "oversold-bot", "--since", since, "--no-pager", "-a"],
+                            capture_output=True, text=True, timeout=180)
+        out = cp.stdout
+        loglines = out.splitlines()
         first, second = {}, {}
         for sym in re.findall(r"🔔 신호 ([A-Z0-9]+)", out):
             first[sym] = first.get(sym, 0) + 1
@@ -974,7 +1047,9 @@ class Trader:
             qtys.setdefault(sym, []).append(q)
         syms = sorted(set(first) | set(second) | set(qtys))
         odd = [x for x in syms if first.get(x, 0) > 1 or second.get(x, 0) > 1 or len(qtys.get(x, [])) > 2]
-        lines = [f"🧾 매수 기록 ({since} 이후) · 코인 {len(syms)}개 · 정상 외 {len(odd)}개 (정상 = 1차 1회·2차 1회)"]
+        lines = [f"🧾 매수 기록 ({since} 이후) · 코인 {len(syms)}개 · 정상 외 {len(odd)}개 (정상 = 1차 1회·2차 1회)",
+                 f"(로그 {len(loglines)}줄 · 첫 줄 {loglines[0][:15] if loglines else '없음'} · 마지막 {loglines[-1][:15] if loglines else '없음'}"
+                 f"{' · 오류 ' + cp.stderr.strip()[:80] if cp.stderr.strip() else ''})"]
         for x in odd + [y for y in syms if y not in odd]:
             mark = "⚠️ " if x in odd else ""
             lines.append(f"{mark}{x[:-4]} 1차 {first.get(x, 0)}회 · 2차 {second.get(x, 0)}회 · 체결 {'+'.join(qtys.get(x, [])) or '-'}")
@@ -2193,7 +2268,7 @@ def main():
                     help="거래소에만 있는 포지션을 봇 기록에 올리고 종료 (봇을 멈춘 상태에서, 주문은 내지 않는다)")
     ap.add_argument("--yes", action="store_true", help="--adopt 확인 질문 없이 진행")
     ap.add_argument("--buy-history", action="store_true",
-                    help="로그에서 코인별 1차·2차 매수 횟수를 세어 텔레그램으로 보내고 종료 (읽기 전용)")
+                    help="거래소 체결 내역으로 코인별 매수 주문(1차·2차)을 세어 텔레그램으로 보내고 종료 (읽기 전용)")
     ap.add_argument("--since", default="2026-12-05 00:00", help="--buy-history 시작 시각 (서버 시간)")
     ap.add_argument("--check", action="store_true",
                     help="거래소와 봇 기록을 비교해 이상(손절 없음·기록 불일치·초과 매수)을 보고 종료 (읽기 전용)")
@@ -2221,7 +2296,7 @@ def main():
     if a.status:
         raise SystemExit(status(Exchange(live=True), cfg))
     if a.buy_history:
-        Trader.buy_history_report(a.since)
+        Trader.buy_history_report(Exchange(live=True), a.since)
         return
     if a.check:
         STATE_PATH = LIVE_STATE_PATH

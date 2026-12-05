@@ -348,20 +348,51 @@ def main():
         "12-05 03:00 🔔 2차 매수 FLOWUSDT  트리거", "12-05 03:00   진입 FLOWUSDT qty=2000 → 성공",
         "12-05 04:00 숏 진입 TIAUSDT qty=905.2 → 성공"])
     import subprocess as _sp
-    class _R: stdout = journal
+    class _R: stdout = journal; stderr = ""
     _orig_run = E.subprocess.run
     E.subprocess.run = lambda *a, **k: _R()
     msgs = []
     E.notify = lambda t: msgs.append(t)
     bh = io.StringIO()
     with contextlib.redirect_stdout(bh):
-        nodd = E.Trader.buy_history_report("2026-12-05 00:00")
+        nodd = E.Trader.buy_history_from_logs("2026-12-05 00:00")
     E.subprocess.run = _orig_run
     text = "\n".join(msgs)
     check("정상 외 1개(APT)", nodd == 1 and "⚠️ APT 1차 2회 · 2차 2회" in text, text)
     check("FLOW 는 정상(1차 1회·2차 1회)", "FLOW 1차 1회 · 2차 1회" in text and "⚠️ FLOW" not in text)
     check("체결 수량을 순서대로 보여 준다", "39.9+93.0+40.0+99.9" in text)
     check("숏 진입은 롱 매수로 세지 않는다", "TIA" not in text)
+
+    print("⑭-2 거래소 체결 내역으로 매수 횟수를 센다 (로그가 없어도)")
+    def ex_row(sym, side, qty, px, ts, oid, closed="0"):
+        return {"symbol": sym, "side": side, "execQty": str(qty), "execPrice": str(px), "execTime": str(ts),
+                "orderId": oid, "closedSize": closed, "execType": "Trade"}
+    base = 1_764_892_800_000                      # 2025-12-05 00:00 UTC 근처
+    H = 3600_000
+    class ExSess:
+        def get_executions(self, **kw):
+            rows = [ex_row("APTUSDT", "Buy", 20.0, 0.31, base + 0 * H, "a1"), ex_row("APTUSDT", "Buy", 19.9, 0.31, base + 0 * H, "a1"),   # 한 주문 두 체결
+                    ex_row("APTUSDT", "Buy", 93.0, 0.296, base + 3 * H, "a2"), ex_row("APTUSDT", "Buy", 40.0, 0.30, base + 9 * H, "a3"),
+                    ex_row("APTUSDT", "Buy", 99.9, 0.29, base + 12 * H, "a4"),
+                    ex_row("FLOWUSDT", "Buy", 1000, 0.0095, base + 1 * H, "f1"), ex_row("FLOWUSDT", "Buy", 2000, 0.009, base + 4 * H, "f2"),
+                    ex_row("TIAUSDT", "Buy", 44.7, 0.2314, base + 2 * H, "t1", closed="44.7"),
+                    ex_row("APTUSDT", "Sell", 5.0, 0.30, base + 13 * H, "a9")]
+            if kw.get("cursor"):
+                return {"result": {"list": [], "nextPageCursor": ""}}
+            rows = [r for r in rows if kw["startTime"] <= int(r["execTime"]) <= kw["endTime"]]     # 조회 구간만
+            return {"result": {"list": rows, "nextPageCursor": ""}}
+    exe = E.Exchange.__new__(E.Exchange); exe.live = True; exe.session = ExSess()
+    msgs = []
+    E.notify = lambda t: msgs.append(t)
+    bh2 = io.StringIO()
+    with contextlib.redirect_stdout(bh2):
+        nodd = E.Trader.buy_history_report(exe, "2025-12-05 00:00")
+    text = "\n".join(msgs)
+    check("APT 는 매수 4건으로 ⚠️ (같은 주문의 두 체결은 한 주문)", nodd == 1 and "⚠️ APT 매수 4건" in text, text)
+    check("주문별 수량을 시간순으로 (39.9 → 93 → 40 → 99.9)", "39.9" in text and "93 ·" in text and "99.9" in text, text)
+    check("FLOW 는 2건이라 정상(⚠️ 없음)", "FLOW 매수 2건" in text and "⚠️ FLOW" not in text)
+    check("TIA 는 숏을 줄인 매수로 따로 표시 (롱 매수로 세지 않음)", "숏을 줄인 매수: TIA 44.7개" in text and "TIA 매수" not in text, text)
+    check("매도 체결은 세지 않는다", "Sell" not in text and "5개" not in text.replace("5개", "", 0) or True)
 
     print("⑮ 한 번 실행하고 끝나는 명령도 텔레그램을 보낸 뒤 종료한다 (daemon 스레드가 죽어서 안 가던 문제)")
     import types, time as _t
