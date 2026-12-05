@@ -926,6 +926,39 @@ class Trader:
         print(f"\n  ✅ {len(todo)}개를 기록에 올렸습니다. 이제 봇을 시작하면 손절·익절 갱신·시간청산·트레일을 관리합니다.")
         return len(todo)
 
+    def _plan_from_executions(self, actual: dict) -> dict:
+        """종목별 '정상 계획 물량(명목 USDT)' = 지금 포지션을 시작한 첫 매수 주문의 명목 ÷ 1차 비율(30%).
+
+        봇 기록의 계획 물량은 중복 매수로 오염될 수 있다(APT: 실제 34 USDT 계획이 기록엔 41로 남음). 그래서 거래소
+        체결 내역에서 "그 포지션의 첫 주문"을 찾아 거꾸로 계산한다. 조회가 안 되면 빈 dict(→ 기록·자본 기준으로 대체).
+        """
+        fn = getattr(self.ex, "executions", None)
+        if not fn:
+            return {}
+        now_ms = int(time.time() * 1000)
+        created = [v["created"] for v in actual.values() if v.get("created")]
+        start = max((min(created) - 60_000) if created else 0, now_ms - 12 * 86400_000)
+        try:
+            rows = fn(start, now_ms)
+        except Exception as e:
+            log.warning("체결 내역 조회 실패 — 계획 물량을 기록·자본 기준으로 계산합니다: %s", e)
+            return {}
+        orders: dict = {}
+        for r in rows:
+            if r.get("side") != "Buy" or float(r.get("closedSize") or 0) > 0:
+                continue
+            ts = int(r.get("execTime") or 0)
+            o = orders.setdefault(r["symbol"], {}).setdefault(r.get("orderId") or str(ts), {"ts": ts, "usd": 0.0})
+            o["ts"] = min(o["ts"], ts) if o["ts"] else ts
+            o["usd"] += float(r.get("execQty") or 0) * float(r.get("execPrice") or 0)
+        plan = {}
+        for sym, d in orders.items():
+            cr = (actual.get(sym) or {}).get("created", 0)
+            seq = sorted((o for o in d.values() if o["ts"] >= cr - 60_000), key=lambda o: o["ts"])
+            if seq and seq[0]["usd"] > 0:
+                plan[sym] = seq[0]["usd"] / S.SCALE_IN_FIRST_FRAC
+        return plan
+
     def check_report(self) -> int:
         """거래소와 봇 기록을 나란히 비교한다 (`--check`, 읽기 전용). 이상이 있으면 그 개수를 돌려준다.
 
@@ -933,6 +966,7 @@ class Trader:
         긴 상세 내용은 화면 대신 텔레그램으로 보내고, 화면에는 요약만 찍는다.
         """
         actual = self.ex.positions()
+        hist_plan = self._plan_from_executions(actual)
         tracked, mods = self.st["positions"], self.st.get("mod_positions", {})
         nostop = sorted(s_ for s_, v in actual.items() if not v["stop"])
         only_ex = sorted(s_ for s_ in actual if s_ in S.SYMBOLS and s_ not in tracked and s_ not in mods)
@@ -949,7 +983,7 @@ class Trader:
                 continue
             if rec.get("qty") and abs(v["size"] / rec["qty"] - 1) > 0.02:
                 diff.append(f"{s_} 기록 {rec['qty']:g} / 거래소 {v['size']:g}")
-            plan = float(rec.get("full_notional") or 0)
+            plan = hist_plan.get(s_) or float(rec.get("full_notional") or 0)
             if s_ in tracked and plan > 0 and v["size"] * v["entry"] > 1.2 * plan:
                 ratio = v["size"] * v["entry"] / plan
                 over.append((s_, v["size"], ratio, v["size"] - v["size"] / ratio))
@@ -960,7 +994,7 @@ class Trader:
                  f"거래소에만: {', '.join(x[:-4] for x in only_ex) or '없음'} / 기록에만: {', '.join(x[:-4] for x in only_rec) or '없음'}",
                  f"방향 불일치: {', '.join(wrong) or '없음'}",
                  f"수량 불일치: {', '.join(diff) or '없음'}",
-                 f"계획보다 큰 롱(1.2배 초과): {len(over) or '없음'}"]
+                 f"계획보다 큰 롱(1.2배 초과): {len(over) or '없음'} (계획 = 첫 매수 주문 ÷ 30%)"]
         lines += [f"  {s_[:-4]} {size:g}개 = 계획의 {ratio:.1f}배 (초과 약 {ex_q:g}개)" for s_, size, ratio, ex_q in over]
         if t:
             lines.append(f"TIA {'숏' if t['side'] == 'Sell' else '롱'} {t['size']:g}개 · {t['lev']:g}x · 손절 {t['stop']:g}")
@@ -1074,14 +1108,15 @@ class Trader:
         actual = self.ex.positions()
         equity = self.ex.equity()
         norm_im = equity * self.cfg.per_trade
+        hist_plan = self._plan_from_executions(actual)
         todo = []
         for sym, v in sorted(actual.items()):
             if sym not in S.SYMBOLS or v["side"] != "Buy" or v["lev"] < 2 or (only and sym not in only):
                 continue
-            # 정상 크기의 기준: 봇 기록에 그 거래의 계획 물량(full_notional)이 있으면 그것, 없으면 지금 자본 × 1.5% × 배율.
+            # 정상 크기의 기준: ① 거래소 체결 내역의 첫 매수 주문 ÷ 30% ② 봇 기록의 계획 물량 ③ 지금 자본 × 1.5% × 배율.
             # (자본이 줄어든 뒤에는 자본 기준이 정상 포지션도 커 보이게 만든다.)
             rec = self.st["positions"].get(sym) or {}
-            plan = float(rec.get("full_notional") or 0)
+            plan = hist_plan.get(sym) or float(rec.get("full_notional") or 0)
             target_notional = plan if plan > 0 else norm_im * v["lev"]
             cur_notional = v["size"] * v["entry"]
             if cur_notional <= 1.2 * target_notional:

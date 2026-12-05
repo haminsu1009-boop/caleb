@@ -394,6 +394,37 @@ def main():
     check("TIA 는 숏을 줄인 매수로 따로 표시 (롱 매수로 세지 않음)", "숏을 줄인 매수: TIA 44.7개" in text and "TIA 매수" not in text, text)
     check("매도 체결은 세지 않는다", "Sell" not in text and "5개" not in text.replace("5개", "", 0) or True)
 
+    print("⑭-3 정상 크기를 첫 매수 주문(÷30%)에서 거꾸로 계산 — 중복 매수로 오염된 기록보다 정확하다")
+    class Ex5(Ex3):
+        def executions(self, start, end):
+            t0 = int(time.time() * 1000) - 3 * 3600_000
+            rows = []
+            # APT: 첫 주문 10.26 USDT → 계획 34.2 USDT. 중복 3번 + 2차 1번 → 70.4 USDT
+            for i, (q, px) in enumerate([(32.91, 0.3117), (33.14, 0.3117), (33.38, 0.3117), (33.45, 0.3117), (99.92, 0.29)]):
+                rows.append({"symbol": "APTUSDT", "side": "Buy", "execQty": str(q), "execPrice": str(px),
+                             "execTime": str(t0 + i * 60_000), "orderId": f"a{i}", "closedSize": "0"})
+            # ARB: 정상 1차·2차
+            for i, (q, px) in enumerate([(105.3, 0.1), (259.8, 0.095)]):
+                rows.append({"symbol": "ARBUSDT", "side": "Buy", "execQty": str(q), "execPrice": str(px),
+                             "execTime": str(t0 + i * 60_000), "orderId": f"r{i}", "closedSize": "0"})
+            return rows
+    import time
+    created = int(time.time() * 1000) - 4 * 3600_000
+    rows = [row("APTUSDT", size="232.8", avg="0.3025", lev="2", created=created),
+            row("ARBUSDT", size="365.1", avg="0.0948", lev="2", created=created)]
+    E.S.SYMBOLS = ["APTUSDT", "ARBUSDT"]
+    ex = Ex5(rows)
+    tr, sent15 = trader(ex)
+    tr.st["positions"] = {"APTUSDT": {"qty": 232.8, "entry": 0.3025, "full_notional": 41.4265},      # 오염된 기록
+                          "ARBUSDT": {"qty": 365.1, "entry": 0.0948, "full_notional": 34.6}}
+    builtins.input = lambda *a, **k: "TRIM"
+    tr.trim_excess()
+    d = dict(ex.orders)
+    check("APT 만 정리 (ARB 는 정상 1차·2차)", set(d) == {"APTUSDT"}, str(ex.orders))
+    # 계획 = 10.26/0.3 = 34.2 USDT → 34.2/0.3025 = 113 개 → 줄일 수량 약 119.7 (기록 기준이면 95.8)
+    check("APT 줄일 수량 약 119.7 (오염된 기록 기준 95.8 이 아님)", abs(d["APTUSDT"] - 119.7) < 0.6, str(d))
+    E.S.SYMBOLS = ORIG_SYMBOLS
+
     print("⑮ 한 번 실행하고 끝나는 명령도 텔레그램을 보낸 뒤 종료한다 (daemon 스레드가 죽어서 안 가던 문제)")
     import types, time as _t
     posted = []
