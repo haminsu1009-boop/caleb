@@ -235,6 +235,25 @@ def main():
     check("--only 로 한 종목만", [o[0] for o in ex.orders] == ["XRPUSDT"], str(ex.orders))
     E.S.SYMBOLS = ORIG_SYMBOLS
 
+    print("⑨ 롱 주문이 숏을 줄인 경우 — 롱 기록(가짜)을 지우고 숏을 올린다 (TIA)")
+    ex = FakeEx([row("TIAUSDT", side="Sell", lev="1", size="860.5", avg="0.335")])
+    tr, sent = trader(ex)
+    tr.st["positions"] = {"TIAUSDT": {"qty": 44.7, "entry": 0.2314, "reserved": 20.7, "lev": 2.0}}
+    tr.reconcile(startup=False)
+    check("한 번 어긋남은 아직 유지", "TIAUSDT" in tr.st["positions"])
+    tr.reconcile(startup=False)
+    check("두 번째에 가짜 롱 기록을 지운다 (반대 방향이라 개별 조회로도 '없음')", "TIAUSDT" not in tr.st["positions"])
+    check("알림은 '롱 종료'가 아니라 기록 정리", any("롱 기록 정리 TIAUSDT" in t for t in sent) and not any("롱 종료" in t for t in sent), str(sent))
+    n = tr.adopt_positions(yes=True)
+    check("숏을 기록에 올린다 (1배)", n == 1 and tr.st["mod_positions"]["TIAUSDT"]["kind"] == "short"
+          and tr.st["mod_positions"]["TIAUSDT"]["qty"] == 860.5, str(tr.st["mod_positions"]))
+    ex = FakeEx([row("TIAUSDT", side="Sell", lev="1", size="860.5", avg="0.335")])
+    tr, sent = trader(ex)
+    tr.st["positions"] = {"TIAUSDT": {"qty": 44.7, "entry": 0.2314, "reserved": 20.7, "lev": 2.0}}
+    n = tr.adopt_positions(yes=True)
+    check("adopt 한 번으로도 가짜 롱을 지우고 숏을 올린다", n == 1 and "TIAUSDT" not in tr.st["positions"]
+          and "TIAUSDT" in tr.st["mod_positions"], str(tr.st))
+
     print()
     print("전부 통과" if not FAILS else f"실패 {len(FAILS)}건: {FAILS}")
     sys.exit(1 if FAILS else 0)

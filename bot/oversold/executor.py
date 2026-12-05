@@ -756,10 +756,15 @@ class Trader:
         # 늦게 잡히는 드문 경우에 멀쩡한 포지션을 잊지 않도록.
         miss = getattr(self, "_miss", {})
         gone = {}
+        wrong_side = {}        # 기록과 반대 방향 포지션만 거래소에 있는 종목 (예: 롱 기록 + 거래소 숏)
         for sym in list(tracked) + list(mods):
-            if sym in actual:
+            want = "Buy" if sym in tracked else mods[sym].get("side")
+            a_ = actual.get(sym)
+            if a_ is not None and (not want or a_["side"] == want):
                 miss.pop(sym, None)
                 continue
+            if a_ is not None:
+                wrong_side[sym] = a_["side"]
             miss[sym] = miss.get(sym, 0) + 1
             if startup or miss[sym] >= 2:
                 gone[sym] = miss.pop(sym)
@@ -769,8 +774,10 @@ class Trader:
         if chk and gone:
             kept = []
             for sym in list(gone):
+                want = "Buy" if sym in tracked else mods[sym].get("side")
                 try:
-                    still = chk(sym) is not None
+                    row_ = chk(sym)
+                    still = row_ is not None and (not want or row_.get("side", want) == want)
                 except Exception as e:
                     log.warning("  %s 개별 조회 실패 — 기록을 유지합니다: %s", sym, e)
                     still = True
@@ -790,6 +797,10 @@ class Trader:
                 lock = self._relock_after_loss(sym, p)
                 say("상태엔 있으나 거래소에 없는 포지션 제거: %s "
                     "(익절·손절 체결로 이미 닫혔다)%s", sym, " — 손실 청산, 재매수 잠금" if lock else "")
+                if sym in wrong_side:
+                    notify(f"🧹 롱 기록 정리 {sym}\n거래소엔 반대 방향({'숏' if wrong_side[sym] == 'Sell' else '롱'}) 포지션만 있어 "
+                           "롱 기록을 지웠습니다 (롱 주문이 숏을 줄인 경우)")
+                    continue
                 notify(f"⚪ 롱 종료 {sym}\n거래소에서 손절 또는 익절이 체결됐습니다 "
                        "(손익은 다음 정각 결과 알림에)"
                        + (f"\n손실로 닫혀서 {lock} 까지 이 코인은 다시 사지 않습니다"
@@ -834,6 +845,7 @@ class Trader:
         롱(매수)은 과매도 롱으로, 숏(매도)은 주봉 숏으로 가정한다. 시간청산은 거래소의 포지션 생성 시각 기준.
         분할매수는 이미 끝난 것으로 본다(tranche=2, 더 사지 않는다).
         """
+        self.reconcile(startup=True)          # 먼저 거래소에 없거나 방향이 다른 기록을 정리한다
         actual = self.ex.positions()
         self._live_pos = actual
         tracked, mods = self.st["positions"], self.st.setdefault("mod_positions", {})
