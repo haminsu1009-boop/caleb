@@ -7,6 +7,7 @@ bot/oversold/test_monitor_hourly.py — 매시간 "현재 수익" 보고(monitor
 """
 from __future__ import annotations
 import os
+import time
 import sys
 from datetime import datetime, timedelta
 
@@ -43,10 +44,11 @@ class FakeEx:
         return self.eq
 
 
-def pos(sym, side, avg, mark, upnl, liq, lev, size=10.0, cum=0.0):
+def pos(sym, side, avg, mark, upnl, liq, lev, size=10.0, cum=0.0, im=0.0, life=0.0):
     return {"symbol": sym, "side": side, "size": str(size), "avgPrice": str(avg),
             "markPrice": str(mark), "unrealisedPnl": str(upnl), "liqPrice": str(liq),
-            "leverage": str(lev), "cumRealisedPnl": str(cum)}
+            "leverage": str(lev), "curRealisedPnl": str(cum), "cumRealisedPnl": str(life),
+            "positionIM": str(im)}
 
 
 NOW = datetime(2026, 11, 22, 14, 0, tzinfo=M.KST)
@@ -73,12 +75,12 @@ t = M.hourly(FakeEx(rows=rows), mon(), NOW)
 print(t)
 check("제목에 시각", "💹 현재 수익 11/22 14:00" in t)
 check("자본 805.37", "자본 805.37 USDT" in t)
-check("1시간 +5.00 (+0.6%)", "1시간 +5.00 (+0.6%)" in t)
+check("2시간 변화(기본 문구)", "2시간" in t and "1시간" not in t)
 check("24시간 +15.00 (+1.9%)", "24시간 +15.00 (+1.9%)" in t)
 check("7일 +105.00 (+15.0%)", "7일 +105.00 (+15.0%)" in t)
 check("누적 손익 = 미실현+누적실현 = -4.83", "누적 손익(앱 Cumulative P&L) -4.83 USDT" in t)
 check("평가손익 합계 -4.13", "열린 포지션 2개 · 평가손익 합계 -4.13 USDT" in t)
-check("롱 가격 -23.0%", "APT 롱 4x -23.0% (-11.04)" in t)
+check("증거금(positionIM)이 없으면 가격 변동 × 배율(-23.0% × 4)", "APT 롱 4x -92.2% (-11.04)" in t, t)
 check("숏은 가격이 내려가면 +", "ALGO 숏 1x +2.5% (+6.91)" in t)
 check("청산까지 거리(롱 2%)", "청산까지 2%" in t)
 check("손실이 큰 순서(APT가 ALGO보다 위)", t.index("APT 롱") < t.index("ALGO 숏"))
@@ -87,6 +89,9 @@ check("실현손익 오늘/7일", "실현 손익: 오늘 +1.28 (1건) · 7일 -2
 print("\n[전략 이름 / 포지션 없음 / 조회 실패 / 많을 때]")
 t2 = M.hourly(FakeEx(rows=[pos("UNIUSDT", "Buy", 5.0, 5.2, 0.4, 0, 1)]), mon(), NOW)
 check("다이버 이름", "UNI 다이버 1x +4.0% (+0.40)" in t2)
+t2b = M.hourly(FakeEx(rows=[pos("IOTAUSDT", "Buy", 0.02408, 0.02703, 4.22, 0.012, 2, im=17.29, cum=-0.5, life=159.0)]), mon(), NOW)
+check("수익률 = 평가손익 ÷ 증거금 (앱과 같은 24.4%)", "IOTA 롱 2x +24.4% (+4.22)" in t2b, t2b)
+check("누적 손익은 평생(cumRealisedPnl)이 아니라 현재 포지션 실현(curRealisedPnl): 4.22-0.5 = +3.72", "누적 손익(앱 Cumulative P&L) +3.72 USDT" in t2b, t2b)
 check("청산가 0이면 거리 안 적음", "청산까지" not in t2)
 t3 = M.hourly(FakeEx(rows=[]), mon(), NOW)
 check("포지션 없음", "열린 포지션 없음" in t3)
@@ -96,9 +101,9 @@ many = [pos(f"C{i:02d}USDT", "Buy", 1.0, 1.0, -i * 0.1, 0.5, 4) for i in range(1
 t5 = M.hourly(FakeEx(rows=many), mon(), NOW)
 check("15개까지만 + 외 3개", "… 외 3개" in t5 and t5.count("USDT") >= 1 and t5.count("\n C") == 15)
 t6 = M.hourly(FakeEx(rows=rows), {"trades": [], "kinds": {}}, NOW)
-check("기록이 없어도 에러 없음(변화 생략)", "1시간" not in t6 and "실현 손익: 오늘 +0.00 (0건)" in t6)
+check("기록이 없어도 에러 없음(변화 생략)", "2시간" not in t6 and "실현 손익: 오늘 +0.00 (0건)" in t6)
 
-print("\n[main() 연결 — 1시간에 한 번, --now 는 강제, TG_HOURLY=0 은 끔]")
+print("\n[main() 연결 — 2시간에 한 번, --now 는 강제, TG_HOURLY=0 은 끔]")
 
 
 def run_main(argv, store, env=None):
@@ -131,7 +136,16 @@ r1 = run_main([], store)
 check("처음 부르면 현재 수익을 보낸다", len(r1) == 1 and "열린 포지션 2개" in r1[0])
 check("보낸 시각을 기록한다", store.get("last_hourly", 0) > 0)
 r2 = run_main([], store)
-check("50분 안에 또 부르면 건너뛴다", len(r2) == 0)
+check("2시간 안에 또 부르면 건너뛴다", len(r2) == 0)
+store["last_hourly"] = int(time.time() * 1000) - 61 * 60_000
+r2b = run_main([], store)
+check("1시간(60분)만 지나서는 아직 안 보낸다(1시간 점검 주기에 맞춰 2번에 1번)", len(r2b) == 0)
+store["last_hourly"] = int(time.time() * 1000) - 119 * 60_000
+r2c = run_main([], store)
+check("약 2시간(119분)이 지나면 보낸다", len(r2c) == 1)
+store["last_hourly"] = int(time.time() * 1000) - 61 * 60_000
+r2d = run_main([], store, {"TG_REPORT_MIN": "50"})
+check("TG_REPORT_MIN=50 이면 1시간마다", len(r2d) == 1)
 r3 = run_main(["--now"], store)
 check("--now 는 바로 보낸다", len(r3) == 1)
 store2 = {"kinds": {}, "seen": [], "trades": [], "alerts": {}, "last_summary": "x"}

@@ -280,7 +280,7 @@ def hourly(ex, m: dict, now: datetime | None = None) -> str:
         return (eq - v, (eq / v - 1) * 100) if v else None
 
     parts = [f"자본 {eq:,.2f} USDT"]
-    for lab, h in (("1시간", 1), ("24시간", 24), ("7일", 24 * 7)):
+    for lab, h in (("2시간", 2), ("24시간", 24), ("7일", 24 * 7)):
         c = chg(h)
         if c:
             parts.append(f"{lab} {c[0]:+.2f} ({c[1]:+.1f}%)")
@@ -297,17 +297,23 @@ def hourly(ex, m: dict, now: datetime | None = None) -> str:
             avg, mark = float(p["avgPrice"]), float(p.get("markPrice") or 0)
             upnl = float(p.get("unrealisedPnl") or 0)
             liq = float(p.get("liqPrice") or 0)
-            pct = ((mark / avg - 1) if side == "Buy" else (avg / mark - 1)) * 100 if mark > 0 and avg > 0 else 0.0
+            lev = float(p.get("leverage") or 1)
+            price_pct = ((mark / avg - 1) if side == "Buy" else (avg / mark - 1)) * 100 if mark > 0 and avg > 0 else 0.0
+            im = float(p.get("positionIM") or 0)
+            # 앱과 같은 수익률 = 평가손익 ÷ 증거금 (가격 변동 × 배율). 증거금 값이 없으면 가격 변동 × 배율로 대신한다.
+            pct = upnl / im * 100 if im > 0 else price_pct * lev
             label = NAME.get(m.get("kinds", {}).get(sym), "롱" if side == "Buy" else "숏")
-            row = f"{sym[:-4]} {label} {float(p.get('leverage') or 1):g}x {pct:+.1f}% ({upnl:+.2f})"
+            row = f"{sym[:-4]} {label} {lev:g}x {pct:+.1f}% ({upnl:+.2f})"
             if liq > 0 and mark > 0:
                 row += f" · 청산까지 {abs(liq / mark - 1) * 100:.0f}%"
             rows.append((upnl, row))
             total += upnl
-            cum += upnl + float(p.get("cumRealisedPnl") or 0)
+            # curRealisedPnl = 지금 들고 있는 포지션의 실현손익(수수료·부분청산 포함). cumRealisedPnl 은 그 종목의 '평생'
+            # 누적이라 이미 닫힌 거래까지 섞여 앱 숫자와 크게 어긋났다(2026-12-06: 앱 64 vs 알림 210).
+            cum += upnl + float(p.get("curRealisedPnl") or 0)
         rows.sort()
         lines.append(f"열린 포지션 {len(rows)}개 · 평가손익 합계 {total:+.2f} USDT" if rows else "열린 포지션 없음")
-        if rows:  # 앱 '선물 포지션 전체'의 Cumulative P&L = 미실현 + 포지션별 누적 실현(수수료·펀딩 포함)
+        if rows:  # 앱 '선물 포지션 전체'의 Cumulative P&L = 미실현 + 현재 포지션의 실현손익(수수료 포함)
             lines.append(f"누적 손익(앱 Cumulative P&L) {cum:+.2f} USDT")
         lines += [" " + r for _, r in rows[:15]]
         if len(rows) > 15:
@@ -321,7 +327,7 @@ def hourly(ex, m: dict, now: datetime | None = None) -> str:
     wk = [t for t in tr if t["ts"] >= now_ms - 7 * 86400_000]
     lines.append(f"실현 손익: 오늘 {sum(t['pnl'] for t in today):+.2f} ({len(today)}건) · "
                  f"7일 {sum(t['pnl'] for t in wk):+.2f} ({len(wk)}건)")
-    lines.append("※ 자본 변화에는 입출금이 섞일 수 있습니다")
+    lines.append("※ 자본 변화에는 입출금이 섞일 수 있습니다 · 수익률은 증거금 기준(앱과 같음)")
     return "\n".join(lines)
 
 
@@ -426,8 +432,10 @@ def main():
             m["alerts"][key] = now_ms
 
     # 매시간 현재 수익 — 타이머가 1시간마다 부르므로 그때마다 보낸다(50분 안에 또 불리면 건너뜀)
+    # 현재 수익 보고 간격: 기본 2시간(TG_REPORT_MIN=110 분). 점검은 1시간마다 돌지만 보고는 2번에 1번만 보낸다.
+    gap_min = int(os.getenv("TG_REPORT_MIN", "110"))
     if a.now or (os.getenv("TG_HOURLY", "1") != "0"
-                 and now_ms - m.get("last_hourly", 0) >= 50 * 60_000):
+                 and now_ms - m.get("last_hourly", 0) >= gap_min * 60_000):
         try:
             if send(hourly(ex, m), a.dry) and not a.dry:
                 m["last_hourly"] = now_ms
