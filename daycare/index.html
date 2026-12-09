@@ -4,228 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>느티나무 공동육아 어린이집</title>
-<meta name="claude:search" content="남양주 가운동의 공동육아 어린이집 소개 페이지. 모집 안내, 자연 나들이·텃밭·전래놀이 활동, 운영 시간, 상담 전화와 위치, 인스타그램 소식 링크를 담았습니다. 느티나무 초록과 연두, 분홍의 그림책 같은 일러스트 화풍.">
+<meta name="claude:search" content="남양주 가운동 공동육아 어린이집 소개 페이지. 남색과 크림, 노랑의 굵은 제목 스타일로 어린이집 소개, 배움 철학, 어린이집 살이, 상담 문자 만들기, 찾아오시는 길을 한 페이지에 길게 담았습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 흙냄새 나는 따뜻한 동네 이야기, 부모에게 솔직하게
-   IDEA: 느티나무 아래 마을 — 나무 한 그루가 곧 어린이집
-   PICTURE: 큰 느티나무 아래 노란 모자 아이들이 나들이 가는 길, 무지개
-   COLOUR and TYPE: 잎 초록 바탕, 연두·하늘 보조, 분홍 포인트 / Jua 제목 + Gowun Dodum 본문
-   LAYOUT: 색면 밴드가 이어지는 한 페이지, 상단 메뉴로 이동 */
-:root{color-scheme:light dark;
-  --bg:light-dark(#fbfaf1,#1a2118);--ink:light-dark(#26301f,#eef3e4);--mute:light-dark(#5d6853,#b3bfa6);
-  --leaf:light-dark(#8fcb6e,#4f8f3c);--lime:light-dark(#e3f2c4,#2b3a25);--sky:light-dark(#cfeaf7,#23394a);
-  --pink:light-dark(#ee6b8e,#ff8aa8);--card:light-dark(#ffffff,#243021);--line:light-dark(#dfe8cc,#374632);
-  --trunk:light-dark(#9a6b3f,#b38354)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: 믿음직하고 단단한 공동체의 목소리, 굵은 제목 + 차분한 본문
+   IDEA: 오래 서 있는 느티나무 한 그루 — 남색 밤하늘 아래 노란 해, 크림색 종이
+   PICTURE: 남색 하늘에 큰 느티나무와 노란 해, 아래로 이어지는 나들이길
+   COLOUR and TYPE: 남색 #03022a, 크림 #fbf1d6, 노랑 #ffd301, 잎 초록 포인트 / Black Han Sans + Gowun Batang
+   LAYOUT: 남색·크림·노랑 밴드가 번갈아 이어지는 긴 한 페이지, 상단 고정 메뉴 */
+:root{color-scheme:light;--navy:#03022a;--cream:#fbf1d6;--yel:#ffd301;--leaf:#5fae48;--blue:#1c7ec8;--ink:#2b2b2b;--mute:#5b5a50}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
-h1{font-size:clamp(34px,6vw,56px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:22px}
-body{word-break:keep-all}
-p{margin:0 0 1em;max-width:62ch}a{color:inherit}
-.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}.in{max-width:1180px;margin:0 auto}
-.lead{font-size:18px;color:var(--mute)}.note{font-size:13px;color:var(--mute)}
-header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.nav{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px)}
-.logo{display:flex;align-items:center;gap:8px;font:22px Jua,sans-serif;text-decoration:none;flex:none}
-.nav nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
-.nav nav a{flex:none;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:16px;min-height:44px;display:flex;align-items:center}
-.nav nav a:hover{background:var(--lime)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font:19px Jua,sans-serif;text-decoration:none;white-space:nowrap}
-.btn.alt{background:#fff;color:#26301f;border:2px solid #26301f}
-a:focus-visible,.btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-.hero{background:var(--leaf);color:#1f2a19;padding-bottom:0}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:end}
-.hero .txt{padding-bottom:clamp(40px,6vw,90px)}
-.hero p{font-size:19px;color:#2f3d27}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:26px;font-size:15px;color:#2f3d27}
-.facts b{font:20px Jua,sans-serif;color:#1f2a19;margin-right:4px}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.8 "Gowun Batang",serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3{font-family:"Black Han Sans","Gowun Batang",sans-serif;font-weight:400;line-height:1.2;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(38px,7vw,72px)}h2{font-size:clamp(30px,4.6vw,48px)}h3{font-size:24px}
+p{margin:0 0 1em;max-width:60ch}a{color:inherit}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1120px;margin:0 auto}
+.dark{background:var(--navy);color:var(--cream)}.yel{background:var(--yel);color:var(--navy)}
+.note{font-size:14px;opacity:.75}
+header{position:sticky;top:0;z-index:10;background:var(--navy);color:var(--cream)}
+.nav{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:6px max(5vw,16px)}
+.logo{font:22px "Black Han Sans",sans-serif;text-decoration:none;color:var(--yel);flex:none;display:flex;align-items:center;gap:8px}
+.nav nav{display:flex;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav nav a{flex:none;text-decoration:none;padding:0 12px;min-height:44px;display:flex;align-items:center;font-size:15px}
+.nav nav a:hover{color:var(--yel)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dark a:focus-visible{outline-color:var(--yel)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border:2px solid var(--navy);border-radius:999px;background:var(--yel);color:var(--navy);font:20px "Black Han Sans",sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.line{background:transparent;color:inherit;border-color:currentColor}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+/* 첫화면 */
+.hero{padding-bottom:0;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:end}
+.since{display:inline-block;background:var(--yel);color:var(--navy);font:18px "Black Han Sans",sans-serif;padding:4px 16px;border-radius:999px;margin-bottom:18px}
+.hero h1 .y{color:var(--yel)}
+.hero .txt{padding-bottom:clamp(40px,6vw,90px)}.hero p{font-size:19px;opacity:.9}
 .scene{display:block;width:100%;height:auto}
-.leaves{transform-origin:300px 200px;animation:sway 6s ease-in-out infinite alternate}
-@keyframes sway{to{transform:rotate(1.5deg)}}
-@media(prefers-reduced-motion:reduce){.leaves{animation:none}html{scroll-behavior:auto}}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px}
-.card p{margin:0;color:var(--mute);font-size:16px}
-.ico{width:56px;height:56px;margin-bottom:10px;display:block}
-.info dl{display:grid;grid-template-columns:5.5em 1fr;gap:12px 14px;margin:0}
-.info dt{color:var(--mute)}.info dd{margin:0}
-.big{font:clamp(28px,5vw,44px) Jua,sans-serif;line-height:1.2}
-.words{background:var(--lime);text-align:center}
-.words .big{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px}
-.words .big span:nth-child(2){color:var(--pink)}
-.words p{margin:14px auto 0}
-.recruit{background:var(--sky)}
-.recruit .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px)}
-.age{font:clamp(32px,6vw,52px) Jua,sans-serif}
-.tel{display:grid;gap:10px;margin-top:8px}
-.tel a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 18px;text-decoration:none;min-height:56px}
-.tel b{font:26px Jua,sans-serif;white-space:nowrap}.tel span{color:var(--mute);font-size:14px}
-.months{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
-.months span{padding:8px 18px;border-radius:999px;background:var(--lime);font:18px Jua,sans-serif}
-footer{background:#26301f;color:#e6edd9;font-size:14px}
-footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}footer p{margin:0}
-@media(max-width:860px){.hero .in,.recruit .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
-@media(max-width:600px){.nav{flex-wrap:wrap;gap:0}.nav nav{margin-left:0;width:100%}}
-.pg{display:none}.pg.on{display:block}
-.sub{background:var(--lime);padding:clamp(28px,4vw,48px) max(5vw,16px)}.sub h1{font-size:clamp(30px,5vw,44px);margin:0}
-.soon{border:2px dashed var(--line);border-radius:22px;padding:26px;background:var(--card);max-width:720px}.soon p{margin:0}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:760px}
-.list li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px}
-.list li::before{content:"";width:36px;height:36px;border-radius:50%;background:var(--leaf);margin-top:2px;box-shadow:inset 0 0 0 8px var(--lime)}
-.list b{font:20px Jua,sans-serif;font-weight:400;display:block}
-.nav nav a[aria-current=page]{background:var(--leaf);color:#1f2a19}
+.sun{transform-origin:520px 90px;animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sun{animation:none}html{scroll-behavior:auto}}
+/* 소개 */
+.about .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+.about h2 em{font-style:normal;background:linear-gradient(transparent 62%,var(--yel) 62%)}
+.go{display:grid;gap:12px}
+.go a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;min-height:60px;border:2px solid var(--navy);border-radius:18px;background:#fff8e4;text-decoration:none;font:21px "Black Han Sans",sans-serif}
+.go a::after{content:"→";color:var(--blue)}.go a:hover{background:var(--yel)}
+/* 키워드 */
+.words{text-align:center}
+.words .big{font:clamp(32px,6.5vw,72px)/1.15 "Black Han Sans",sans-serif;display:flex;flex-wrap:wrap;justify-content:center;gap:4px clamp(14px,3vw,40px)}
+.words .big span:nth-child(2){color:#fff}
+.words p{margin:18px auto 0;font-size:19px}
+/* 철학 */
+.phil .in>p{opacity:.85}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;margin-top:30px}
+.cd{border:2px solid var(--yel);border-radius:24px;padding:26px 22px;background:rgba(255,255,255,.04)}
+.cd .no{display:block;width:44px;height:44px;border-radius:50%;background:var(--yel);color:var(--navy);font:22px/44px "Black Han Sans",sans-serif;text-align:center;margin-bottom:14px}
+.cd h3{color:var(--yel);font-size:22px}.cd p{margin:0;font-size:16px;opacity:.9}
+/* 살이 */
+.life .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px)}
+.fact{background:#fff8e4;border:2px solid var(--navy);border-radius:24px;padding:24px 26px}
+.fact dl{display:grid;grid-template-columns:6em 1fr;gap:12px 12px;margin:0}
+.fact dt{font-family:"Black Han Sans",sans-serif;color:var(--blue)}.fact dd{margin:0}
+.age{font:clamp(36px,6vw,60px) "Black Han Sans",sans-serif;line-height:1.1}
+/* 이야기 */
+.story .box{border:3px dashed var(--navy);border-radius:26px;padding:28px;max-width:760px;background:#fff8e4}
+/* 상담 */
+.consult .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px)}
+.tel{display:grid;gap:10px;margin-top:10px}
+.tel a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;border:2px solid var(--yel);border-radius:18px;padding:14px 20px;text-decoration:none;min-height:60px}
+.tel b{font:26px "Black Han Sans",sans-serif;color:var(--yel);white-space:nowrap}.tel span{font-size:14px}
+form{background:var(--cream);color:var(--ink);border-radius:26px;padding:clamp(20px,3vw,32px);display:grid;gap:14px}
+label{display:grid;gap:4px;font-size:15px;font-weight:700}
+input,select,textarea{font:16px "Gowun Batang",serif;padding:12px 14px;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--ink);min-height:48px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.out{display:none;gap:10px}.out.on{display:grid}
+.out pre{margin:0;white-space:pre-wrap;word-break:keep-all;background:#fff;border:2px dashed var(--navy);border-radius:14px;padding:14px;font:16px/1.7 "Gowun Batang",serif}
+.err{color:#b3261e;font-size:14px;min-height:1em;margin:0}
+/* 위치 */
+.where .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.where svg{width:100%;height:auto;display:block;border:2px solid var(--navy);border-radius:24px;background:#fff8e4}
+footer{background:var(--navy);color:var(--cream);font-size:14px;line-height:1.7}
+footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer p{margin:0}footer a{color:var(--yel)}
+@media(max-width:860px){.hero .in,.about .in,.life .in,.consult .in,.where .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
+@media(max-width:600px){.nav{flex-wrap:wrap;gap:0}.nav nav{margin-left:0;width:100%}.fact dl{grid-template-columns:5em 1fr}}
 </style>
 </head>
 <body>
 <header><div class="nav">
-  <a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#8fcb6e" stroke="#26301f" stroke-width="2"/><path d="M17 22v10" stroke="#9a6b3f" stroke-width="5" stroke-linecap="round"/></svg>느티나무 어린이집</a>
-  <nav id="nv" aria-label="주요 메뉴"></nav>
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#5fae48"/><path d="M17 22v10" stroke="#ffd301" stroke-width="5" stroke-linecap="round"/></svg>느티나무 어린이집</a>
+  <nav aria-label="주요 메뉴"><a href="#top">첫화면</a><a href="#about">어린이집 소개</a><a href="#phil">배움 철학</a><a href="#life">어린이집 살이</a><a href="#where">찾아오시는 길</a><a href="#consult">상담 신청</a></nav>
 </div></header>
 
-<main>
-<!-- 홈 -->
-<div class="pg" id="p-home">
-<section class="band hero"><div class="in">
+<main id="top">
+<section class="band dark hero"><div class="in">
   <div class="txt">
-    <h1>흙에서 함께 자라는<br>느티나무 공동육아</h1>
-    <p>자연 속에서 아이가 놀이를 이끌고, 교사와 부모가 믿음으로 함께 키우는 어린이집이에요. 새 친구를 기다립니다.</p>
-    <div class="row"><a class="btn" href="#admission">입소 안내</a><a class="btn alt" href="#contact">문의하기</a></div>
-    <div class="facts"><span><b>3~7세</b>모집</span><span><b>7:50~19:00</b>연장반 운영</span><span><b>남양주</b>가운동</span></div>
+    <span class="since">3~7세 새 친구를 기다려요</span>
+    <h1>흙에서 함께 자라는<br><span class="y">느티나무</span> 공동육아</h1>
+    <p>자연 속에서 아이가 놀이를 이끌고, 교사와 부모가 믿음으로 함께 키우는 어린이집입니다.</p>
+    <div class="row"><a class="btn" href="#consult">상담 신청</a><a class="btn line" href="#about">어린이집 소개</a></div>
   </div>
-  <svg class="scene" viewBox="0 0 640 440" role="img" aria-label="큰 느티나무 아래 길로 노란 모자를 쓴 아이들이 나들이 가는 그림">
-    <g fill="none"><path d="M430 160a110 110 0 0 1 190 0" stroke="#ee6b8e" stroke-width="10"/><path d="M440 160a100 100 0 0 1 170 0" stroke="#ffd23f" stroke-width="10"/><path d="M450 160a90 90 0 0 1 150 0" stroke="#5aa9e6" stroke-width="10"/></g>
-    <g fill="#fff"><ellipse cx="90" cy="70" rx="50" ry="18"/><ellipse cx="120" cy="58" rx="30" ry="18"/><ellipse cx="560" cy="60" rx="40" ry="14"/></g>
-    <path d="M0 340 Q200 290 400 330 T640 320 V440 H0Z" fill="#6fb350"/>
-    <path d="M200 440 Q330 360 420 330 L470 330 Q380 380 360 440Z" fill="#e8d3a6"/>
-    <path d="M270 340 Q280 270 285 200 L325 200 Q330 270 345 345Z" fill="var(--trunk)" stroke="#26301f" stroke-width="3" stroke-linejoin="round"/>
-    <g class="leaves"><circle cx="230" cy="150" r="70" fill="#4f9a3c" stroke="#26301f" stroke-width="3"/><circle cx="380" cy="140" r="75" fill="#5fae48" stroke="#26301f" stroke-width="3"/><circle cx="305" cy="90" r="75" fill="#6fbd55" stroke="#26301f" stroke-width="3"/><circle cx="290" cy="60" r="18" fill="#fff" opacity=".25"/></g>
-    <defs><g id="k"><path d="M-11 0a11 11 0 0 1 22 0z" fill="#ffd23f" stroke="#26301f" stroke-width="2.5"/><circle cx="0" cy="3" r="10" fill="#ffe0c2" stroke="#26301f" stroke-width="2.5"/><path d="M-11 15h22l3 28h-28z" stroke="#26301f" stroke-width="2.5" stroke-linejoin="round"/><path d="M-5 43v12M5 43v12" stroke="#26301f" stroke-width="3" stroke-linecap="round"/></g></defs>
-    <use href="#k" x="410" y="352" fill="#ee6b8e" transform="translate(410 352) scale(.8) translate(-410 -352)"/>
-    <use href="#k" x="450" y="372" fill="#5aa9e6"/><use href="#k" x="500" y="352" fill="#fff" transform="translate(500 352) scale(.9) translate(-500 -352)"/>
+  <svg class="scene" viewBox="0 0 640 460" role="img" aria-label="남색 하늘 아래 큰 느티나무와 노란 해, 노란 모자를 쓴 아이들이 걷는 길">
+    <g class="sun" stroke="#ffd301" stroke-width="6" stroke-linecap="round"><path d="M520 20v16M520 144v16M450 90h16M574 90h16M470 40l12 12M558 128l12 12M470 140l12-12M558 52l12-12"/></g>
+    <circle cx="520" cy="90" r="38" fill="#ffd301"/>
+    <g fill="#ffd301" opacity=".7"><circle cx="70" cy="60" r="3"/><circle cx="160" cy="110" r="2.5"/><circle cx="380" cy="40" r="3"/><circle cx="600" cy="200" r="2.5"/></g>
+    <path d="M0 360 Q200 320 400 350 T640 340 V460 H0Z" fill="#1d3a2b"/>
+    <path d="M190 460 Q320 390 410 350 L470 352 Q380 400 360 460Z" fill="#e8d3a6"/>
+    <path d="M268 360 Q280 290 284 220 L328 220 Q334 290 348 364Z" fill="#8a5a2f" stroke="#fbf1d6" stroke-width="3" stroke-linejoin="round"/>
+    <g stroke="#fbf1d6" stroke-width="3"><circle cx="228" cy="170" r="72" fill="#3f8a3c"/><circle cx="388" cy="160" r="78" fill="#4f9d45"/><circle cx="306" cy="106" r="78" fill="#63b24d"/></g>
+    <circle cx="290" cy="78" r="18" fill="#fff" opacity=".22"/>
+    <defs><g id="k"><path d="M-11 0a11 11 0 0 1 22 0z" fill="#ffd301" stroke="#03022a" stroke-width="2.5"/><circle cx="0" cy="3" r="10" fill="#ffe0c2" stroke="#03022a" stroke-width="2.5"/><path d="M-11 15h22l3 28h-28z" stroke="#03022a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-5 43v12M5 43v12" stroke="#fbf1d6" stroke-width="3" stroke-linecap="round"/></g></defs>
+    <use href="#k" fill="#ee6b8e" transform="translate(420 372) scale(.8)"/><use href="#k" fill="#5aa9e6" transform="translate(462 392)"/><use href="#k" fill="#fbf1d6" transform="translate(510 372) scale(.9)"/>
   </svg>
 </div></section>
-<section class="band words"><div class="in">
-  <div class="big"><span>자연놀이</span><span>자율발달</span><span>함께키움</span></div>
-  <p class="lead">아이들의 웃음이 자라나는 마을 이야기</p>
-</div></section>
-<section class="band"><div class="in">
-  <h2>둘러보기</h2>
-  <div class="grid" id="go" style="margin-top:18px"></div>
-</div></section>
-</div>
 
-<!-- 입소 안내 -->
-<div class="pg" id="p-admission">
-<div class="sub"><h1>입소 안내</h1></div>
-<section class="band"><div class="in">
-  <div class="grid" style="margin-bottom:28px">
-    <div class="card"><h3>모집 대상</h3><div class="age">3세 ~ 7세</div><p>2020~2024년생</p></div>
-    <div class="card info"><h3>운영 시간</h3><p style="color:var(--ink);font-size:20px">7:50 ~ 19:00</p><p>연장반 운영</p></div>
-  </div>
-  <h2>입소 문의는 전화로</h2>
-  <p class="lead">견학과 상담, 입소 절차는 전화로 먼저 문의해 주세요. 바로 받지 못하면 문자를 남겨 주세요.</p>
-  <div class="tel" style="max-width:520px"><a href="tel:01092687532"><b>010-9268-7532</b><span>입소 상담</span></a></div>
-  <p class="note" style="margin-top:14px">모집 대상은 인스타그램 모집 포스터(5월 13일 게시) 기준이에요. 상세 절차와 비용 안내는 준비 중입니다.</p>
-</div></section>
-</div>
-
-<!-- 공동육아 알아보기 -->
-<div class="pg" id="p-learn">
-<div class="sub"><h1>공동육아 알아보기</h1></div>
-<section class="band"><div class="in">
-  <p class="lead">느티나무 공동육아 어린이집은 구리·남양주 공동육아 협동조합이 함께하는 어린이집으로, 교사와 부모가 서로 믿고 함께 운영해요. 아이들은 자연을 가까이 두고 스스로 놀며 자랍니다.</p>
-  <div class="grid" id="keys" style="margin-top:24px"></div>
-</div></section>
-</div>
-
-<!-- 하루 -->
-<div class="pg" id="p-day">
-<div class="sub"><h1>느티나무의 하루</h1></div>
-<section class="band"><div class="in">
-  <p class="lead">운영 시간은 7:50부터 19:00까지(연장반 운영)이고, 하루는 이런 활동으로 채워져요.</p>
-  <ul class="list" id="dl" style="margin-top:20px"></ul>
-  <p class="note" style="margin-top:16px">시간대별 일과표는 준비 중입니다.</p>
-</div></section>
-</div>
-
-<!-- 교육 -->
-<div class="pg" id="p-edu">
-<div class="sub"><h1>느티나무의 교육</h1></div>
-<section class="band"><div class="in">
-  <p class="lead">자연놀이 · 자율발달 · 함께키움</p>
-  <div class="grid" id="acts" style="margin-top:20px"></div>
-  <p class="note" style="margin-top:16px">활동 모습은 공식 인스타그램에서 볼 수 있어요.</p>
-</div></section>
-</div>
-
-<!-- 후기 -->
-<div class="pg" id="p-review">
-<div class="sub"><h1>후기 모음</h1></div>
-<section class="band"><div class="in">
-  <div class="soon"><h3>준비 중이에요</h3><p>학부모님께 허락받은 후기를 모아서 올릴 예정이에요. 지금은 공식 인스타그램에서 아이들의 일상을 먼저 만나 보세요.</p></div>
-  <p style="margin-top:20px"><a class="btn" href="https://www.instagram.com/neutitreechildren/" target="_blank" rel="noopener">인스타그램 @neutitreechildren</a></p>
-</div></section>
-</div>
-
-<!-- 문의 -->
-<div class="pg" id="p-contact">
-<div class="sub"><h1>문의하기</h1></div>
-<section class="band"><div class="in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px">
+<section class="band about" id="about"><div class="in">
   <div>
-    <p class="lead">견학과 상담은 전화로 먼저 문의해 주세요. 바로 받지 못하면 문자를 남겨 주세요.</p>
+    <h2>느티나무 어린이집은,<br><em>함께 키우는</em> 공동육아<br>어린이집입니다.</h2>
+    <p>구리·남양주 공동육아 협동조합이 함께하는 어린이집이에요. 교사와 부모가 서로 믿고 운영을 함께하며, 아이들은 자연을 가까이 두고 스스로 놀며 자랍니다.</p>
+    <p>남양주시 가운동 휴먼시아 관리사무소 옆, 아이들의 웃음이 자라나는 마을 이야기를 만들어 가고 있어요.</p>
+  </div>
+  <nav class="go" aria-label="바로가기"><a href="#phil">우리의 배움 철학</a><a href="#life">어린이집 살이</a><a href="#consult">입소 상담 신청</a></nav>
+</div></section>
+
+<section class="band yel words"><div class="in">
+  <div class="big"><span>자연놀이</span><span>자율발달</span><span>함께키움</span></div>
+  <p>아이들의 웃음이 자라나는 마을 이야기</p>
+</div></section>
+
+<section class="band dark phil" id="phil"><div class="in">
+  <h2>우리의 배움 철학</h2>
+  <p>아이가 자연 속에서 스스로 놀고, 어른은 믿고 함께하는 것. 느티나무가 소개하는 활동이에요.</p>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band life" id="life"><div class="in">
+  <div>
+    <h2>어린이집 살이</h2>
+    <p>운영 시간은 7:50부터 19:00까지이고, 연장반을 운영해요. 하루는 자연 나들이와 자유놀이, 텃밭, 유기농 밥상으로 채워집니다.</p>
+    <p class="note">시간대별 일과표와 연령별 계획은 준비 중입니다.</p>
+  </div>
+  <div class="fact">
+    <p style="margin:0 0 4px">모집 대상</p>
+    <div class="age">3세 ~ 7세</div>
+    <p style="margin:0 0 18px">2020~2024년생</p>
+    <dl><dt>운영 시간</dt><dd>7:50 ~ 19:00 (연장반 운영)</dd><dt>터전</dt><dd>남양주시 가운동 휴먼시아 관리사무소 옆</dd><dt>상담</dt><dd>010-9268-7532</dd></dl>
+    <p class="note" style="margin:14px 0 0">인스타그램 모집 포스터(5월 13일 게시) 기준</p>
+  </div>
+</div></section>
+
+<section class="band yel story"><div class="in">
+  <h2>우리 이야기</h2>
+  <div class="box"><h3>후기는 준비 중이에요</h3><p style="margin:0">학부모님께 허락받은 이야기를 모아서 올릴 예정이에요. 지금은 공식 인스타그램에서 아이들의 일상을 먼저 만나 보세요.</p></div>
+  <div class="row"><a class="btn line" href="https://www.instagram.com/neutitreechildren/" target="_blank" rel="noopener" style="background:var(--navy);color:var(--yel);border-color:var(--navy)">인스타그램 @neutitreechildren</a></div>
+</div></section>
+
+<section class="band dark consult" id="consult"><div class="in">
+  <div>
+    <h2>입학 상담 문의</h2>
+    <p>견학과 상담은 전화로 먼저 문의해 주세요. 받지 못하면 문자를 남겨 주세요. 오른쪽 양식으로 문자 내용을 만들어 보낼 수도 있어요.</p>
     <div class="tel">
       <a href="tel:01092687532"><b>010-9268-7532</b><span>입소 상담</span></a>
       <a href="tel:01025220114"><b>010-2522-0114</b><span>공식 문의</span></a>
     </div>
-    <p style="margin-top:20px"><a class="btn alt" href="https://www.instagram.com/neutitreechildren/" target="_blank" rel="noopener">인스타그램 @neutitreechildren</a></p>
   </div>
-  <div class="card" style="align-self:start"><h3>찾아오시는 길</h3>
-    <p style="color:var(--ink);font-size:18px">남양주시 가운동<br>휴먼시아 관리사무소 옆</p>
-    <p class="note" style="margin-top:12px">정확한 길 안내는 상담 전화 때 알려 드려요.</p></div>
+  <form id="f" novalidate>
+    <div class="two"><label>보호자 이름<input id="pn" autocomplete="name"></label><label>연락 가능한 번호<input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label></div>
+    <div class="two"><label>아이 생년월<input id="bd" type="month"></label><label>상담 희망 시간<select id="tm"><option>평일 오전</option><option>평일 오후</option><option>무관</option></select></label></div>
+    <label>궁금한 점<textarea id="ms" placeholder="궁금한 점을 편하게 적어 주세요"></textarea></label>
+    <p class="err" id="er" role="alert"></p>
+    <button class="btn" type="submit">상담 문자 만들기</button>
+    <div class="out" id="out" aria-live="polite"><pre id="tx"></pre><button type="button" class="btn" id="cp">내용 복사</button><p class="note" style="margin:0">복사한 내용을 010-9268-7532로 문자로 보내 주세요. 이 페이지에서 직접 전송되지는 않아요.</p></div>
+  </form>
 </div></section>
-</div>
+
+<section class="band where" id="where"><div class="in">
+  <div>
+    <h2>찾아오시는 길</h2>
+    <p style="font-size:20px"><b>남양주시 가운동<br>휴먼시아 관리사무소 옆</b></p>
+    <p>정확한 길 안내는 상담 전화 때 알려 드려요. 운영 시간은 7:50~19:00이에요.</p>
+  </div>
+  <svg viewBox="0 0 520 320" role="img" aria-label="약도 모양 그림: 휴먼시아 관리사무소 옆에 느티나무 어린이집이 있어요">
+    <g stroke="#fbf1d6" stroke-width="30" fill="none" stroke-linecap="round"><path d="M0 170H520"/><path d="M180 0V320"/></g>
+    <g stroke="#03022a" stroke-width="2" stroke-dasharray="10 10" fill="none" opacity=".35"><path d="M0 170H520"/><path d="M180 0V320"/></g>
+    <rect x="250" y="40" width="200" height="86" rx="14" fill="#d9d6c3" stroke="#03022a" stroke-width="2"/><text x="350" y="90" text-anchor="middle" font-size="20" font-family="Black Han Sans" fill="#03022a">휴먼시아</text>
+    <rect x="250" y="200" width="90" height="60" rx="12" fill="#fff" stroke="#03022a" stroke-width="2"/><text x="295" y="236" text-anchor="middle" font-size="15" font-family="Black Han Sans" fill="#03022a">관리사무소</text>
+    <rect x="350" y="200" width="100" height="60" rx="12" fill="#ffd301" stroke="#03022a" stroke-width="2"/><circle cx="400" cy="226" r="14" fill="#5fae48" stroke="#03022a" stroke-width="2"/><path d="M400 238v10" stroke="#03022a" stroke-width="3"/>
+    <text x="400" y="288" text-anchor="middle" font-size="18" font-family="Black Han Sans" fill="#03022a">느티나무 어린이집</text>
+  </svg>
+</div></section>
+<p class="note" style="max-width:1120px;margin:-30px auto 40px;padding:0 max(5vw,16px)">약도는 위치 관계를 보여 주는 그림이에요. 실제 길과 다릅니다.</p>
 </main>
 
-<footer class="band" style="padding-block:28px"><div class="in">
-  <p><b>느티나무 공동육아 어린이집</b> · 구리 남양주 공동육아 협동조합</p>
-  <p>남양주시 가운동 휴먼시아 관리사무소 옆 · 010-9268-7532</p>
+<footer class="band" style="padding-block:34px"><div class="in">
+  <div><p><b>느티나무 공동육아 어린이집</b></p><p>구리 남양주 공동육아 협동조합</p><p>남양주시 가운동 휴먼시아 관리사무소 옆</p></div>
+  <div><p>상담 010-9268-7532 · 문의 010-2522-0114</p><p>운영시간 7:50 ~ 19:00 (연장반 운영)</p><p><a href="https://www.instagram.com/neutitreechildren/" target="_blank" rel="noopener">인스타그램 @neutitreechildren</a></p></div>
 </div></footer>
 
 <script>{
 const $=s=>document.querySelector(s);
-const pages=[['home','홈'],['admission','입소 안내'],['learn','공동육아 알아보기'],['day','느티나무의 하루'],['edu','느티나무의 교육'],['review','후기 모음'],['contact','문의하기']];
-$('#nv').innerHTML=pages.map(([k,t])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('');
-const route=()=>{
-  let k=location.hash.slice(1);if(!pages.some(p=>p[0]===k))k='home';
-  for(const e of document.querySelectorAll('.pg'))e.classList.toggle('on',e.id==='p-'+k);
-  for(const a of document.querySelectorAll('#nv a')){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
-  document.title=(k==='home'?'':pages.find(p=>p[0]===k)[1]+' · ')+'느티나무 공동육아 어린이집';
-  window.scrollTo(0,0);
-};
-addEventListener('hashchange',route);
-const ic=(bg,body)=>`<svg class="ico" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="${bg}"/>${body}</svg>`;
-const S='stroke="#26301f" stroke-width="2.5"';
-const icons=[
- ic('#d9f2cf',`<circle cx="28" cy="24" r="12" fill="#6fbd55" ${S}/><path d="M28 34v12" stroke="#9a6b3f" stroke-width="5" stroke-linecap="round"/>`),
- ic('#fff3a8',`<path d="M16 40C16 22 28 14 42 14c0 16-10 26-26 26z" fill="#8fcb6e" ${S}/><path d="M16 40 34 22" ${S}/>`),
- ic('#ffe3dd',`<path d="M12 28h32a16 16 0 0 1-32 0z" fill="#ee6b8e" ${S} stroke-linejoin="round"/><path d="M22 22c0-5 6-5 6-10M32 22c0-5 6-5 6-10" fill="none" ${S}/>`),
- ic('#cfeaf7',`<path d="M28 42S14 33 14 24a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 9-14 18-14 18z" fill="#ee6b8e" ${S} stroke-linejoin="round"/>`)];
-const acts=[
- ['자연 나들이, 아이주도 자유놀이','자연 속으로 나가 아이가 스스로 고른 놀이를 이어 갑니다.'],
- ['생태 활동, 전래놀이, 텃밭활동','흙을 만지고 계절을 느끼며, 우리 놀이를 함께 즐겨요.'],
- ['유기농 건강한 밥상','유기농으로 차린 건강한 밥상을 함께 먹어요.'],
- ['교사와 부모가 함께하는 신뢰적 운영','교사와 부모가 서로 믿고 어린이집을 함께 꾸려 갑니다.']];
-$('#acts').innerHTML=acts.map(([t,d],i)=>`<div class="card">${icons[i]}<h3>${t}</h3><p>${d}</p></div>`).join('');
-$('#dl').innerHTML=acts.map(([t,d])=>`<li><div><b>${t}</b>${d}</div></li>`).join('');
-$('#keys').innerHTML=[['자연놀이','자연에서 보고 만지며 노는 시간을 가장 소중히 여겨요.'],['자율발달','아이가 스스로 고르고 이끄는 놀이 속에서 자라요.'],['함께키움','교사와 부모, 마을이 함께 아이를 키워요.']].map(([t,d],i)=>`<div class="card">${icons[i]}<h3>${t}</h3><p>${d}</p></div>`).join('');
-$('#go').innerHTML=pages.slice(1).map(([k,t])=>`<a class="card" href="#${k}" style="text-decoration:none"><h3>${t}</h3><p>보러 가기</p></a>`).join('');
-route();
+$('#cards').innerHTML=[
+ ['자연에서 놀면서 배워요','자연 나들이와 아이주도 자유놀이로, 스스로 고른 놀이를 이어 갑니다.'],
+ ['흙과 함께 계절을 살아요','생태 활동, 전래놀이, 텃밭활동으로 흙을 만지고 계절을 느껴요.'],
+ ['건강한 밥상을 함께해요','유기농으로 차린 건강한 밥상을 둘러앉아 먹어요.'],
+ ['믿고 함께 운영해요','교사와 부모가 함께하는 신뢰적 운영으로 어린이집을 꾸려 가요.']
+].map(([t,d],i)=>`<div class="cd"><span class="no">${i+1}</span><h3>${t}</h3><p>${d}</p></div>`).join('');
+const f=$('#f');let msg='';
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const n=$('#pn').value.trim(),p=$('#ph').value.trim();
+  if(!n||!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(p)){$('#er').textContent='보호자 이름과 올바른 연락처를 입력해 주세요.';return}
+  $('#er').textContent='';
+  const b=$('#bd').value;
+  msg=`[느티나무 어린이집 상담 문의]\n보호자: ${n}\n연락처: ${p}\n아이 생년월: ${b?b.replace('-','년 ')+'월':'미입력'}\n상담 희망: ${$('#tm').value}\n궁금한 점: ${$('#ms').value.trim()||'없음'}`;
+  $('#tx').textContent=msg;$('#out').classList.add('on');
+});
+$('#cp').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(msg);$('#cp').textContent='복사했어요'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cp').textContent='글자를 길게 눌러 복사하세요'}
+});
 }</script>
 </body>
 </html>
