@@ -89,14 +89,47 @@ textarea{min-height:90px;resize:vertical}
 footer{background:var(--navy);color:var(--cream);font-size:14px;line-height:1.7}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer p{margin:0}footer a{color:var(--yel)}
 @media(max-width:860px){.hero .in,.about .in,.life .in,.consult .in,.where .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
-@media(max-width:600px){.nav{flex-wrap:wrap;gap:0}.nav nav{margin-left:0;width:100%}.fact dl{grid-template-columns:5em 1fr}}
+@media(max-width:600px){.fact dl{grid-template-columns:5em 1fr}}
+/* 모바일 메뉴 */
+.mb{display:none;width:48px;height:48px;border:0;background:none;color:var(--yel);cursor:pointer;padding:0;align-items:center;justify-content:center;flex:none}
+.mb span,.mb span::before,.mb span::after{display:block;width:24px;height:3px;border-radius:2px;background:currentColor;content:"";position:relative}
+.mb span::before{position:absolute;top:-8px}.mb span::after{position:absolute;top:8px}
+#ov{position:fixed;inset:0;background:rgba(3,2,42,.55);opacity:0;visibility:hidden;transition:opacity .25s;z-index:30}
+#dr{position:fixed;top:0;bottom:0;left:0;width:min(74vw,340px);background:#2d5fc0;color:#fff;z-index:31;transform:translateX(-102%);transition:transform .28s;padding:20px 22px 24px;display:flex;flex-direction:column;overflow-y:auto;border-radius:0 28px 28px 0;visibility:hidden}
+body.open #ov{opacity:1;visibility:visible}body.open #dr{transform:none;visibility:visible}body.open{overflow:hidden}
+#dr .x{align-self:flex-end;width:44px;height:44px;border:0;background:none;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+#dr .m a{display:flex;align-items:center;min-height:54px;font:20px "Black Han Sans",sans-serif;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.22)}
+#dr .m a.sub{padding-left:22px;font:17px "Gowun Batang",serif;font-weight:700;opacity:.92}
+#dr .ic{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:auto;padding-top:28px}
+#dr .ic a{display:grid;justify-items:center;gap:6px;text-decoration:none;font-size:13px;color:#cfe3ff;min-height:64px}
+#dr .ic svg{width:34px;height:34px}
+.fab{position:fixed;right:14px;z-index:20;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.28);font:13px "Black Han Sans",sans-serif;border:0;cursor:pointer;text-align:center;line-height:1.1}
+#call{bottom:84px;background:var(--yel);color:var(--navy)}
+#totop{bottom:18px;background:#2d5fc0;color:#fff;opacity:0;visibility:hidden;transition:opacity .2s}#totop.on{opacity:1;visibility:visible}
+@media(max-width:860px){.mb{display:flex}.nav nav{display:none}.nav{justify-content:center;position:relative;padding-block:4px}.mb{position:absolute;left:max(2vw,6px)}}
+@media(min-width:861px){#dr,#ov,#call{display:none}}
+@media(prefers-reduced-motion:reduce){#dr,#ov{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="nav">
+  <button class="mb" id="mb" aria-label="메뉴 열기" aria-expanded="false" aria-controls="dr"><span></span></button>
   <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#5fae48"/><path d="M17 22v10" stroke="#ffd301" stroke-width="5" stroke-linecap="round"/></svg>느티나무 어린이집</a>
   <nav aria-label="주요 메뉴"><a href="#top">첫화면</a><a href="#about">어린이집 소개</a><a href="#phil">배움 철학</a><a href="#life">어린이집 살이</a><a href="#where">찾아오시는 길</a><a href="#consult">상담 신청</a></nav>
 </div></header>
+<div id="ov"></div>
+<aside id="dr" aria-label="메뉴" aria-hidden="true">
+  <button class="x" id="cl" aria-label="메뉴 닫기">×</button>
+  <nav class="m"><a href="#top">첫화면</a><a href="#about">어린이집 소개</a><a class="sub" href="#phil">우리의 배움 철학</a><a class="sub" href="#life">어린이집 살이</a><a class="sub" href="#where">찾아오시는 길</a><a href="#consult">상담 신청</a></nav>
+  <div class="ic">
+    <a href="tel:01092687532"><svg viewBox="0 0 34 34" fill="#6fb6ff"><path d="M9 4h5l2 7-3 2a15 15 0 0 0 8 8l2-3 7 2v5a3 3 0 0 1-3 3C14 28 6 18 6 7a3 3 0 0 1 3-3z"/></svg>전화하기</a>
+    <a href="#where"><svg viewBox="0 0 34 34" fill="#6fb6ff"><path d="M17 3a9 9 0 0 0-9 9c0 7 9 18 9 18s9-11 9-18a9 9 0 0 0-9-9zm0 12a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>위치</a>
+    <a href="https://www.instagram.com/neutitreechildren/" target="_blank" rel="noopener"><svg viewBox="0 0 34 34" fill="none" stroke="#6fb6ff" stroke-width="3"><rect x="5" y="5" width="24" height="24" rx="7"/><circle cx="17" cy="17" r="5.5"/><circle cx="24" cy="10" r="1" fill="#6fb6ff"/></svg>인스타그램</a>
+    <a href="#consult"><svg viewBox="0 0 34 34" fill="#6fb6ff"><path d="M5 6h24a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H15l-7 6v-6H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>상담 신청</a>
+  </div>
+</aside>
+<a class="fab" id="call" href="tel:01092687532" aria-label="전화 상담">전화<br>상담</a>
+<button class="fab" id="totop" aria-label="맨 위로">▲<br>TOP</button>
 
 <main id="top">
 <section class="band dark hero"><div class="in">
@@ -225,6 +258,15 @@ $('#cp').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(msg);$('#cp').textContent='복사했어요'}
   catch(e){const r=document.createRange();r.selectNodeContents($('#tx'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cp').textContent='글자를 길게 눌러 복사하세요'}
 });
+const dr=$('#dr'),mb=$('#mb');
+const setMenu=o=>{document.body.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'메뉴 닫기':'메뉴 열기');dr.setAttribute('aria-hidden',!o);if(o)$('#cl').focus();else if(document.activeElement&&dr.contains(document.activeElement))mb.focus()};
+mb.addEventListener('click',()=>setMenu(!document.body.classList.contains('open')));
+$('#cl').addEventListener('click',()=>setMenu(false));$('#ov').addEventListener('click',()=>setMenu(false));
+dr.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+matchMedia('(min-width:861px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
+const tp=$("#totop");addEventListener('scroll',()=>tp.classList.toggle('on',scrollY>500),{passive:true});
+tp.addEventListener('click',()=>scrollTo({top:0}));
 }</script>
 </body>
 </html>
