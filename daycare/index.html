@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햇살숲 어린이집</title>
+<meta name="claude:search" content="어린이집 홈페이지 예시. 원 소개, 연령별 반 안내, 하루 일과, 이번 주 식단, 공지사항, 입소 상담 신청 폼, 오시는 길을 한 페이지에 담았습니다. 해바라기 노랑과 하늘색의 그림책 같은 일러스트 화풍. 유치원·보육시설 웹사이트 템플릿.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 다정하게, 부모에게 믿음을 주는 말투
+   IDEA: 아이들이 매일 펼쳐 보는 그림책 한 권 — 페이지마다 한 장면
+   PICTURE: 언덕 위 해님 아래 노란 지붕 어린이집, 나무와 아이 셋
+   COLOUR and TYPE: 해바라기 노랑 바탕, 하늘색 보조, 토마토 빨강 포인트 / Jua 제목 + Gowun Dodum 본문
+   LAYOUT: 꽉 찬 색면 밴드가 이어지는 한 페이지, 상단 메뉴에서 각 장면으로 이동 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fffaf0,#1b1a24);--ink:light-dark(#2b2620,#f4efe4);--mute:light-dark(#6b6155,#b9b1a3);
+  --sun:light-dark(#ffd23f,#e0b52a);--sky:light-dark(#bfe6ff,#253a52);--red:light-dark(#ef4f3a,#ff7a63);
+  --card:light-dark(#ffffff,#26252f);--line:light-dark(#efe3c8,#3a3846);--leaf:light-dark(#5fb55a,#4a9a46);
+  --hill:light-dark(#9fd88a,#2f5a3a);--hill2:light-dark(#7cc46c,#244a2f);--wall:light-dark(#fff3d6,#e9dcc0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,58px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:22px}
+p{margin:0 0 1em;max-width:62ch}a{color:inherit}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}.in{max-width:1180px;margin:0 auto}
+.lead{font-size:18px;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute)}
+/* 상단 메뉴 */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:8px;font:24px Jua,sans-serif;text-decoration:none;flex:none}
+.nav nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav nav a{flex:none;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:16px;min-height:44px;display:flex;align-items:center}
+.nav nav a:hover{background:var(--sky)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font:19px Jua,sans-serif;text-decoration:none;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* 첫 화면 */
+.hero{background:var(--sun);color:#2b2620;padding-bottom:0}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:end}
+.hero .txt{padding-bottom:clamp(40px,6vw,90px)}
+.hero p{font-size:19px;color:#4a3f2e}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hero .btn.alt{background:#fff;color:#2b2620;border-color:#2b2620}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:26px;font-size:15px;color:#4a3f2e}
+.facts b{font:20px Jua,sans-serif;color:#2b2620;margin-right:4px}
+.scene{display:block;width:100%;height:auto}
+.sunray{transform-origin:520px 90px;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sunray{animation:none}html{scroll-behavior:auto}}
+/* 공통 카드 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px}
+.card p{margin:0;color:var(--mute);font-size:16px}
+.ico{width:56px;height:56px;margin-bottom:10px;display:block}
+/* 반 안내 */
+.cls{border-top:10px solid var(--c)}
+.cls .age{display:inline-block;font-size:14px;background:var(--bg);border-radius:8px;padding:2px 10px;margin-bottom:8px}
+.cls dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:12px 0 0;font-size:15px}
+.cls dt{color:var(--mute)}.cls dd{margin:0;white-space:nowrap}
+/* 하루 일과 */
+.day{background:var(--sky)}
+.tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
+.tl li{display:grid;grid-template-columns:5.2em 1fr;gap:16px;padding:14px 0;border-bottom:2px dashed color-mix(in srgb,var(--ink) 18%,transparent)}
+.tl time{font:24px Jua,sans-serif;white-space:nowrap}
+.tl b{display:block;font:20px Jua,sans-serif;font-weight:400}
+.tl span{color:var(--mute);font-size:15px}
+/* 식단 */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:17px "Gowun Dodum",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.menu .card h3{font-size:19px;color:var(--red)}
+.menu ul{margin:0;padding-left:1.1em;font-size:16px}
+/* 공지 */
+.news{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.news li{border-bottom:1px solid var(--line)}
+.news button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:16px 4px;cursor:pointer;min-height:56px}
+.news button:focus-visible{outline:3px solid var(--red)}
+.tag{font-size:13px;padding:2px 10px;border-radius:8px;background:var(--sun);color:#2b2620;white-space:nowrap}
+.tag.ev{background:var(--sky);color:#1d3557}
+.news time{color:var(--mute);font-size:14px;white-space:nowrap}
+.news .body{padding:0 4px 18px;color:var(--mute);display:none}
+.news li.open .body{display:block}
+/* 입소 상담 */
+.join{background:var(--sun);color:#2b2620}
+.join .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px)}
+.join p,.join li{color:#4a3f2e}
+.steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:12px;padding:8px 0}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:#2b2620;color:var(--sun);display:grid;place-items:center;font:18px Jua,sans-serif}
+form{background:#fff;color:#2b2620;border-radius:26px;padding:clamp(20px,3vw,32px);display:grid;gap:14px;box-shadow:0 8px 0 #2b2620}
+label{display:flex;flex-wrap:wrap;gap:4px 3px;font-size:15px;align-content:start}
+input,select,textarea{font:16px "Gowun Dodum",sans-serif;padding:12px 14px;border:2px solid #e2d6bb;border-radius:14px;background:#fffdf7;color:#2b2620;min-height:48px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.req{color:#c0392b}
+.agree{display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-start;font-size:14px}.agree input{width:22px;min-height:22px;margin-top:2px;flex:none}
+.err{color:#c0392b;font-size:14px;min-height:1em;margin:0}
+.done{display:none;text-align:center;padding:30px 10px}.done h3{font-size:28px}
+form.sent .f{display:none}form.sent .done{display:block}
+/* 오시는 길 */
+.map .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:start}
+.mapbox{border-radius:22px;overflow:hidden;border:2px solid var(--line)}
+.mapbox svg{display:block;width:100%;height:auto}
+.info dl{display:grid;grid-template-columns:5em 1fr;gap:10px 14px;margin:0}
+.info dt{color:var(--mute)}.info dd{margin:0}
+footer{background:#2b2620;color:#e9e1d1;font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer p{margin:0}
+@media(max-width:860px){.hero .in,.join .in,.map .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
+@media(max-width:600px){.nav{flex-wrap:wrap;gap:0}.nav nav{margin-left:0;width:100%}.news button{grid-template-columns:auto 1fr}.news time{grid-column:2}.tl li{grid-template-columns:4.4em 1fr}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="9" fill="#ffd23f" stroke="#2b2620" stroke-width="2"/><g stroke="#ef4f3a" stroke-width="3" stroke-linecap="round"><path d="M17 2v4M17 28v4M2 17h4M28 17h4M6.4 6.4l2.8 2.8M24.8 24.8l2.8 2.8M6.4 27.6l2.8-2.8M24.8 9.2l2.8-2.8"/></g></svg>햇살숲 어린이집</a>
+  <nav aria-label="주요 메뉴"><a href="#about">원 소개</a><a href="#classes">반 안내</a><a href="#day">하루 일과</a><a href="#meal">식단</a><a href="#news">공지사항</a><a href="#join">입소 상담</a><a href="#map">오시는 길</a></nav>
+</div></header>
+
+<main id="top">
+<section class="band hero"><div class="in">
+  <div class="txt">
+    <h1>햇살처럼 따뜻하게,<br>숲처럼 건강하게</h1>
+    <p>아이 한 명 한 명의 속도를 기다려 주는 곳. 매일 바깥에서 뛰놀고, 손으로 만지며 배우고, 친구와 함께 자라는 하루를 만듭니다.</p>
+    <div class="row"><a class="btn" href="#join">입소 상담 신청</a><a class="btn alt" href="#day">하루 일과 보기</a></div>
+    <div class="facts"><span><b>만 0–5세</b>연령별 6개 반</span><span><b>07:30–19:30</b>평일 운영</span><span><b>매일</b>바깥 놀이</span></div>
+  </div>
+  <svg class="scene" viewBox="0 0 640 440" role="img" aria-label="언덕 위 노란 지붕 어린이집과 해님, 나무, 뛰노는 아이들 그림">
+    <g class="sunray" stroke="#ef4f3a" stroke-width="6" stroke-linecap="round">
+      <path d="M520 20v18M520 142v18M450 90h18M572 90h18M470 40l13 13M557 127l13 13M470 140l13-13M557 53l13-13"/></g>
+    <circle cx="520" cy="90" r="40" fill="#fff3a8" stroke="#2b2620" stroke-width="3"/>
+    <g fill="#fff"><ellipse cx="120" cy="70" rx="50" ry="18"/><ellipse cx="150" cy="58" rx="30" ry="18"/><ellipse cx="330" cy="40" rx="36" ry="13"/></g>
+    <path d="M0 330 Q160 250 330 300 T640 280 V440 H0Z" fill="var(--hill)"/>
+    <path d="M0 380 Q220 330 420 370 T640 360 V440 H0Z" fill="var(--hill2)"/>
+    <!-- 건물 -->
+    <ellipse cx="300" cy="352" rx="150" ry="12" fill="#000" opacity=".12"/>
+    <rect x="180" y="200" width="240" height="150" rx="10" fill="var(--wall)" stroke="#2b2620" stroke-width="3"/>
+    <path d="M160 210 L300 110 L440 210Z" fill="#ef4f3a" stroke="#2b2620" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M300 122 L425 208 L440 210 L300 110Z" fill="#fff" opacity=".25"/>
+    <circle cx="300" cy="168" r="18" fill="#ffd23f" stroke="#2b2620" stroke-width="3"/>
+    <rect x="272" y="270" width="56" height="80" rx="28" fill="#5aa9e6" stroke="#2b2620" stroke-width="3"/>
+    <circle cx="316" cy="312" r="4" fill="#2b2620"/>
+    <g fill="#bfe6ff" stroke="#2b2620" stroke-width="3"><rect x="200" y="226" width="52" height="44" rx="8"/><rect x="348" y="226" width="52" height="44" rx="8"/></g>
+    <g stroke="#2b2620" stroke-width="2"><path d="M226 226v44M200 248h52M374 226v44M348 248h52"/></g>
+    <!-- 나무 -->
+    <defs><g id="tree"><rect x="-7" y="0" width="14" height="50" rx="4" fill="#9a6b3f" stroke="#2b2620" stroke-width="3"/><circle cx="0" cy="-14" r="34" fill="var(--leaf)" stroke="#2b2620" stroke-width="3"/><circle cx="-10" cy="-24" r="10" fill="#fff" opacity=".22"/></g>
+    <g id="kid"><circle cx="0" cy="0" r="11" fill="#ffe0c2" stroke="#2b2620" stroke-width="2.5"/><path d="M-12 14 h24 l4 30 h-32z" stroke="#2b2620" stroke-width="2.5" stroke-linejoin="round"/><path d="M-6 44v14M6 44v14" stroke="#2b2620" stroke-width="3" stroke-linecap="round"/></g></defs>
+    <use href="#tree" x="100" y="300"/><use href="#tree" x="520" y="300"/><use href="#tree" x="590" y="330" transform="translate(590 330) scale(.7) translate(-590 -330)"/>
+    <!-- 아이들 -->
+    <use href="#kid" x="150" y="350" fill="#5aa9e6"/><use href="#kid" x="440" y="345" fill="#ffd23f"/><use href="#kid" x="480" y="360" fill="#ef4f3a"/>
+    <path d="M490 334 q20 -30 40 -10" fill="none" stroke="#2b2620" stroke-width="2"/><circle cx="532" cy="320" r="12" fill="#ef4f3a" stroke="#2b2620" stroke-width="2.5"/>
+  </svg>
+</div></section>
+
+<section class="band" id="about"><div class="in">
+  <h2>원 소개</h2>
+  <p class="lead">“아이는 놀이로 세상을 배웁니다.” 햇살숲 어린이집은 정해진 답보다 아이의 질문을 소중히 여기며, 안전하고 다정한 환경에서 스스로 해 보는 경험을 쌓도록 돕습니다.</p>
+  <div class="grid" style="margin-top:28px" id="vals"></div>
+</div></section>
+
+<section class="band" id="classes" style="padding-top:0"><div class="in">
+  <h2>반 안내</h2>
+  <p class="lead">연령에 맞춘 소규모 반으로 운영하며, 담임 선생님이 아이와 깊은 관계를 맺습니다.</p>
+  <div class="grid" id="cls"></div>
+  <p class="sample" style="margin-top:14px">정원·교사 수는 예시입니다. 실제 인가 정원에 맞게 바꿔 주세요.</p>
+</div></section>
+
+<section class="band day" id="day"><div class="in">
+  <h2>하루 일과</h2>
+  <p class="lead">규칙적인 하루 리듬이 아이에게 안정감을 줍니다. (만 3–5세 기준)</p>
+  <ol class="tl" id="tl"></ol>
+</div></section>
+
+<section class="band" id="meal"><div class="in">
+  <h2>이번 주 식단</h2>
+  <p class="lead">영양사가 짠 균형 식단으로, 국내산 식재료를 우선 사용합니다.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="menu" id="menu"></div>
+  <p class="sample" style="margin-top:14px">식단은 예시입니다. 알레르기가 있는 아이는 담임에게 알려 주시면 대체식을 준비합니다.</p>
+</div></section>
+
+<section class="band" id="news" style="padding-top:0"><div class="in">
+  <h2>공지사항</h2>
+  <ul class="news" id="nl"></ul>
+</div></section>
+
+<section class="band join" id="join"><div class="in">
+  <div>
+    <h2>입소 상담 신청</h2>
+    <p>원 견학과 상담은 예약제로 운영합니다. 아래 내용을 남겨 주시면 원에서 연락드립니다.</p>
+    <ol class="steps">
+      <li><span><b>상담 신청</b> — 이 양식 또는 전화로 신청</span></li>
+      <li><span><b>원 견학·상담</b> — 원장과 1:1 상담, 교실 둘러보기</span></li>
+      <li><span><b>입소 대기 신청</b> — <a href="https://www.childcare.go.kr" target="_blank" rel="noopener">임신육아종합포털 아이사랑</a>에서 대기 등록</span></li>
+      <li><span><b>입소 확정·적응</b> — 1–2주 단계적 적응 기간</span></li>
+    </ol>
+  </div>
+  <form id="f" novalidate>
+    <div class="f two">
+      <label>보호자 성함 <span class="req">*</span><input id="pn" autocomplete="name" required></label>
+      <label>연락처 <span class="req">*</span><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" required></label>
+    </div>
+    <div class="f two">
+      <label>아이 생년월 <span class="req">*</span><input id="bd" type="month" required></label>
+      <label>희망 입소 시기<select id="wh"><option>바로</option><option>3개월 이내</option><option>6개월 이내</option><option>내년 3월</option></select></label>
+    </div>
+    <label class="f">상담 희망 시간<select id="tm"><option>평일 오전 (10–12시)</option><option>평일 오후 (14–16시)</option><option>무관</option></select></label>
+    <label class="f">궁금한 점<textarea id="ms" placeholder="알레르기, 연장보육 필요 여부 등 편하게 적어 주세요"></textarea></label>
+    <label class="f agree"><input type="checkbox" id="ag"><span>상담을 위한 개인정보(성함, 연락처, 아이 생년월) 수집·이용에 동의합니다. 상담 후 1년간 보관 뒤 파기합니다. <span class="req">*</span></span></label>
+    <p class="f err" id="er" role="alert"></p>
+    <button class="f btn" type="submit">상담 신청하기</button>
+    <div class="done" aria-live="polite"><h3>작성이 끝났어요</h3><p id="dm"></p><button type="button" class="btn alt" id="rs">다시 작성</button></div>
+  </form>
+</div></section>
+
+<section class="band map" id="map"><div class="in">
+  <div class="mapbox"><svg viewBox="0 0 600 360" role="img" aria-label="약도: 햇살숲 어린이집은 공원 옆, 지하철역에서 도보 5분 거리">
+    <rect width="600" height="360" fill="var(--sky)" opacity=".5"/>
+    <rect x="360" y="30" width="200" height="130" rx="20" fill="var(--hill)"/><text x="460" y="100" text-anchor="middle" font-size="18" fill="var(--ink)" font-family="Jua">햇살 공원</text>
+    <g stroke="var(--card)" stroke-width="34" fill="none" stroke-linecap="round"><path d="M0 200 H600"/><path d="M200 0 V360"/><path d="M200 200 L340 340"/></g>
+    <g stroke="var(--line)" stroke-width="2" stroke-dasharray="10 10" fill="none"><path d="M0 200 H600"/><path d="M200 0 V360"/></g>
+    <circle cx="200" cy="200" r="20" fill="#2a9d8f" stroke="#2b2620" stroke-width="3"/><text x="200" y="207" text-anchor="middle" font-size="18" fill="#fff" font-family="Jua">M</text>
+    <text x="125" y="245" font-size="16" fill="var(--ink)" font-family="Jua">숲길역 2번 출구</text>
+    <path d="M222 192 H380" stroke="#ef4f3a" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+    <path d="M400 230 L440 196 L480 230 V270 H400Z" fill="#ffd23f" stroke="#2b2620" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M392 236 L440 192 L488 236" fill="none" stroke="#ef4f3a" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="440" y="300" text-anchor="middle" font-size="20" fill="var(--ink)" font-family="Jua">햇살숲 어린이집</text>
+    <text x="300" y="180" text-anchor="middle" font-size="14" fill="var(--ink)">도보 5분</text>
+  </svg></div>
+  <div class="info">
+    <h2>오시는 길</h2>
+    <dl>
+      <dt>주소</dt><dd>○○시 ○○구 숲길로 12</dd>
+      <dt>지하철</dt><dd>숲길역 2번 출구, 공원 방향 도보 5분</dd>
+      <dt>버스</dt><dd>햇살공원 정류장 하차</dd>
+      <dt>전화</dt><dd><a href="tel:021234567">02-123-4567</a></dd>
+      <dt>운영</dt><dd>평일 07:30–19:30<br>토·일·공휴일 휴원</dd>
+      <dt>주차</dt><dd>등·하원 시 원 앞 정차 10분 가능</dd>
+    </dl>
+    <p class="sample" style="margin-top:16px">주소·연락처는 예시입니다.</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="band" style="padding-block:28px"><div class="in">
+  <p><b>햇살숲 어린이집</b> · ○○시 ○○구 숲길로 12 · 02-123-4567</p>
+  <p>© 2026 햇살숲 어린이집</p>
+</div></footer>
+
+<script>{
+const $=s=>document.querySelector(s);
+const ic={
+  play:'<svg class="ico" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#bfe6ff"/><circle cx="28" cy="30" r="13" fill="#ef4f3a" stroke="#2b2620" stroke-width="2.5"/><path d="M15 30h26M28 17c-6 7-6 19 0 26M28 17c6 7 6 19 0 26" stroke="#2b2620" stroke-width="2" fill="none"/></svg>',
+  leaf:'<svg class="ico" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#d9f2cf"/><path d="M16 40C16 22 28 14 42 14c0 16-10 26-26 26z" fill="#5fb55a" stroke="#2b2620" stroke-width="2.5"/><path d="M16 40 34 22" stroke="#2b2620" stroke-width="2.5"/></svg>',
+  heart:'<svg class="ico" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ffe3dd"/><path d="M28 41S14 32 14 23a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 9-14 18-14 18z" fill="#ef4f3a" stroke="#2b2620" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  shield:'<svg class="ico" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fff3a8"/><path d="M28 12l13 5v10c0 9-6 15-13 18-7-3-13-9-13-18V17z" fill="#ffd23f" stroke="#2b2620" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 28l5 5 8-9" stroke="#2b2620" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'};
+$('#vals').innerHTML=[
+  ['play','놀이 중심 배움','아이의 관심에서 출발하는 놀이로 언어·수·탐구를 자연스럽게 익힙니다.'],
+  ['leaf','매일 바깥 놀이','날씨가 허락하는 날은 공원과 텃밭에서 하루 1시간 이상 몸으로 놉니다.'],
+  ['heart','따뜻한 관계','담임 선생님이 아이를 오래 지켜보며 정서적 안정감을 먼저 살핍니다.'],
+  ['shield','안전과 위생','등·하원 확인, 정기 소독, 안전 점검으로 안심할 수 있는 환경을 지킵니다.']
+].map(([i,t,d])=>`<div class="card">${ic[i]}<h3>${t}</h3><p>${d}</p></div>`).join('');
+
+$('#cls').innerHTML=[
+  ['#ffd23f','새싹반','만 0세','엄마 품처럼 편안하게, 먹고 자고 노는 기본 리듬을 함께 만듭니다.','3명','1명'],
+  ['#9fd88a','잎새반','만 1세','걷고 탐색하는 시기, 오감 놀이로 세상을 만져 봅니다.','5명','1명'],
+  ['#bfe6ff','꽃잎반','만 2세','“내가 할래!” 스스로 해 보는 경험과 말놀이를 키웁니다.','7명','1명'],
+  ['#ffb4a6','열매반','만 3세','친구와 함께 놀며 규칙과 나눔을 배웁니다.','15명','1명'],
+  ['#c9b8ff','나무반','만 4세','프로젝트 활동으로 궁금한 것을 끝까지 탐구합니다.','20명','1명'],
+  ['#ffd9a0','숲반','만 5세','초등학교 생활을 미리 경험하며 자신감을 기릅니다.','20명','1명']
+].map(([c,n,a,d,cap,t])=>`<div class="card cls" style="--c:${c}"><span class="age">${a}</span><h3>${n}</h3><p>${d}</p><dl><dt>정원</dt><dd>${cap}</dd><dt>담임교사</dt><dd>${t}</dd></dl></div>`).join('');
+
+$('#tl').innerHTML=[
+  ['07:30','등원·자유 놀이','아침 인사, 건강 상태 확인'],
+  ['09:30','오전 간식','제철 과일과 우유'],
+  ['10:00','대·소집단 활동','이야기 나누기, 미술·음악·신체'],
+  ['11:00','바깥 놀이','공원 산책, 텃밭 가꾸기'],
+  ['12:00','점심 식사','스스로 먹기, 바른 식습관'],
+  ['13:00','낮잠·휴식','조용한 음악과 함께 쉬기'],
+  ['15:00','오후 간식','따뜻한 수제 간식'],
+  ['15:30','오후 활동·하원 준비','특별활동, 하루 돌아보기'],
+  ['16:00','하원·연장보육','19:30까지 연장반 운영']
+].map(([t,a,d])=>`<li><time>${t}</time><div><b>${a}</b><span>${d}</span></div></li>`).join('');
+
+const days=['월','화','수','목','금'];
+const meals={
+  월:[['오전 간식',['바나나','우유']],['점심',['현미밥','소고기 미역국','두부조림','시금치나물','배추김치']],['오후 간식',['고구마 찐빵','보리차']]],
+  화:[['오전 간식',['사과','요구르트']],['점심',['차조밥','닭곰탕','애호박볶음','깍두기']],['오후 간식',['떡국떡 꼬치','두유']]],
+  수:[['오전 간식',['귤','우유']],['점심',['카레라이스','달걀국','오이무침','깍두기']],['오후 간식',['감자 샌드위치','우유']]],
+  목:[['오전 간식',['배','치즈']],['점심',['잡곡밥','된장국','고등어구이','콩나물무침','배추김치']],['오후 간식',['단호박죽']]],
+  금:[['오전 간식',['딸기','우유']],['점심',['비빔밥','유부 장국','과일 샐러드']],['오후 간식',['옥수수','보리차']]]};
+const td=new Date().getDay(),start=(td>=1&&td<=5)?days[td-1]:'월';
+const showDay=d=>{
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.d===d);
+  $('#menu').innerHTML=meals[d].map(([k,v])=>`<div class="card"><h3>${k}</h3><ul>${v.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+};
+$('#tabs').innerHTML=days.map(d=>`<button role="tab" data-d="${d}">${d}요일${d===days[td-1]?' (오늘)':''}</button>`).join('');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(b.dataset.d)});
+$('#tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;const bs=[...document.querySelectorAll('#tabs button')],i=bs.indexOf(document.activeElement);if(i<0)return;const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();showDay(n.dataset.d)});
+showDay(start);
+
+$('#nl').innerHTML=[
+  ['안내','겨울철 감기 예방 및 등원 기준 안내','2026-12-08','발열(37.5℃ 이상), 구토·설사 증상이 있으면 가정 보육을 부탁드립니다. 등원 시 체온 측정과 손 씻기를 함께 지도하고 있습니다.'],
+  ['행사','12월 성탄 나눔 잔치','2026-12-02','12월 23일(수) 오전, 아이들이 만든 쿠키를 이웃과 나누는 행사를 엽니다. 산타 복장은 원에서 준비합니다.'],
+  ['안내','2027학년도 신입 원아 모집','2026-11-20','임신육아종합포털 아이사랑에서 입소 대기 신청 후, 원 견학을 예약해 주세요. 반별 모집 인원은 전화로 안내드립니다.'],
+  ['행사','가을 텃밭 수확 체험 사진 공유','2026-11-05','아이들이 직접 키운 배추와 무를 수확했습니다. 사진은 키즈노트 앨범에서 보실 수 있습니다.']
+].map(([t,h,d,b],i)=>`<li${i===0?' class="open"':''}><button aria-expanded="${i===0}"><span class="tag${t==='행사'?' ev':''}">${t}</span><span>${h}</span><time datetime="${d}">${d.replaceAll('-','.')}</time></button><div class="body">${b}</div></li>`).join('');
+$('#nl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const li=b.parentElement,o=li.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+
+const f=$('#f');
+try{const s=JSON.parse(localStorage.getItem('hs-form')||'{}');for(const k in s){const el=document.getElementById(k);if(el)el.value=s[k]}}catch(e){}
+f.addEventListener('input',()=>{try{const s={};for(const k of['pn','ph','bd','wh','tm','ms'])s[k]=$('#'+k).value;localStorage.setItem('hs-form',JSON.stringify(s))}catch(e){}});
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const miss=[];
+  if(!$('#pn').value.trim())miss.push('보호자 성함');
+  if(!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test($('#ph').value.trim()))miss.push('올바른 연락처');
+  if(!$('#bd').value)miss.push('아이 생년월');
+  if(!$('#ag').checked)miss.push('개인정보 동의');
+  if(miss.length){$('#er').textContent=miss.join(', ')+'을(를) 확인해 주세요.';return}
+  $('#er').textContent='';
+  $('#dm').textContent=`${$('#pn').value.trim()}님, 내용이 정리되었습니다. 이 페이지는 예시라 실제로 전송되지는 않아요 — 실제 운영 시 서버나 폼 서비스와 연결해 주세요. 급한 상담은 02-123-4567로 전화 주세요.`;
+  f.classList.add('sent');
+});
+$('#rs').addEventListener('click',()=>{f.classList.remove('sent');f.reset();try{localStorage.removeItem('hs-form')}catch(e){}});
+}</script>
+</body>
+</html>
