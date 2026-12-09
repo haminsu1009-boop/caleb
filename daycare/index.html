@@ -12,9 +12,9 @@
 /* VOICE: 믿음직하고 단단한 공동체의 목소리, 굵은 제목 + 차분한 본문
    IDEA: 오래 서 있는 느티나무 한 그루 — 남색 밤하늘 아래 노란 해, 크림색 종이
    PICTURE: 남색 하늘에 큰 느티나무와 노란 해, 아래로 이어지는 나들이길
-   COLOUR and TYPE: 남색 #03022a, 크림 #fbf1d6, 노랑 #ffd301, 잎 초록 포인트 / Black Han Sans + Gowun Batang
+   COLOUR and TYPE: 밝은 톤 — 노랑 #f8d347, 크림 #fbf1d6, 연한 파랑, 파랑 #2d5fc0 포인트, 글자는 남색 #03022a / Black Han Sans + Gowun Batang
    LAYOUT: 남색·크림·노랑 밴드가 번갈아 이어지는 긴 한 페이지, 상단 고정 메뉴 */
-:root{color-scheme:light;--navy:#03022a;--cream:#fbf1d6;--yel:#ffd301;--leaf:#5fae48;--blue:#1c7ec8;--ink:#2b2b2b;--mute:#5b5a50}
+:root{color-scheme:light;--navy:#03022a;--cream:#fbf1d6;--yel:#f8d347;--leaf:#5fae48;--blue:#1c7ec8;--ink:#2b2b2b;--mute:#5b5a50}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.8 "Gowun Batang",serif;overflow-x:clip;word-break:keep-all}
@@ -90,6 +90,25 @@ footer{background:var(--navy);color:var(--cream);font-size:14px;line-height:1.7}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer p{margin:0}footer a{color:var(--yel)}
 @media(max-width:860px){.hero .in,.about .in,.life .in,.consult .in,.where .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}}
 @media(max-width:600px){.fact dl{grid-template-columns:5em 1fr}}
+/* 밝은 톤 */
+.dark{background:#e3edff;color:var(--navy)}
+.dark a:focus-visible{outline-color:var(--blue)}
+header{background:var(--yel);color:var(--navy);box-shadow:0 1px 0 rgba(3,2,42,.12)}
+.logo{color:var(--navy)}.nav nav a:hover{color:#2d5fc0}
+.mb{color:#2d5fc0}
+.hero{background:var(--yel)}
+.hero .since{background:var(--navy);color:var(--yel)}
+.hero h1 .y{color:#2d5fc0}
+.hero p{opacity:1;color:#2b2a3d}
+.hero .btn:not(.line){background:#2d5fc0;color:#fff;border-color:var(--navy)}
+.hero .btn.line{border-color:var(--navy);color:var(--navy)}
+.scene{margin-bottom:-1px}
+.cd{background:#fff;border-color:#2d5fc0}
+.cd .no{background:#2d5fc0;color:#fff}.cd h3{color:#2d5fc0}.cd p{opacity:1}
+.phil .in>p{opacity:1}
+.consult .tel a{border-color:#2d5fc0;background:#fff}.consult .tel b{color:#2d5fc0}
+.consult form{background:#fff}
+footer{background:var(--yel);color:var(--navy)}footer a{color:#1b4aa8;font-weight:700}
 /* 모바일 메뉴 */
 .mb{display:none;width:48px;height:48px;border:0;background:none;color:var(--yel);cursor:pointer;padding:0;align-items:center;justify-content:center;flex:none}
 .mb span,.mb span::before,.mb span::after{display:block;width:24px;height:3px;border-radius:2px;background:currentColor;content:"";position:relative}
@@ -114,7 +133,7 @@ body.open #ov{opacity:1;visibility:visible}body.open #dr{transform:none;visibili
 <body>
 <header><div class="nav">
   <button class="mb" id="mb" aria-label="메뉴 열기" aria-expanded="false" aria-controls="dr"><span></span></button>
-  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#5fae48"/><path d="M17 22v10" stroke="#ffd301" stroke-width="5" stroke-linecap="round"/></svg>느티나무 어린이집</a>
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#5fae48"/><path d="M17 22v10" stroke="#9a6b3f" stroke-width="5" stroke-linecap="round"/></svg>느티나무 어린이집</a>
   <nav aria-label="주요 메뉴"><a href="#top">첫화면</a><a href="#about">어린이집 소개</a><a href="#phil">배움 철학</a><a href="#life">어린이집 살이</a><a href="#where">찾아오시는 길</a><a href="#consult">상담 신청</a></nav>
 </div></header>
 <div id="ov"></div>
@@ -140,16 +159,16 @@ body.open #ov{opacity:1;visibility:visible}body.open #dr{transform:none;visibili
     <div class="row"><a class="btn" href="#consult">상담 신청</a><a class="btn line" href="#about">어린이집 소개</a></div>
   </div>
   <svg class="scene" viewBox="0 0 640 460" role="img" aria-label="남색 하늘 아래 큰 느티나무와 노란 해, 노란 모자를 쓴 아이들이 걷는 길">
-    <g class="sun" stroke="#ffd301" stroke-width="6" stroke-linecap="round"><path d="M520 20v16M520 144v16M450 90h16M574 90h16M470 40l12 12M558 128l12 12M470 140l12-12M558 52l12-12"/></g>
-    <circle cx="520" cy="90" r="38" fill="#ffd301"/>
-    <g fill="#ffd301" opacity=".7"><circle cx="70" cy="60" r="3"/><circle cx="160" cy="110" r="2.5"/><circle cx="380" cy="40" r="3"/><circle cx="600" cy="200" r="2.5"/></g>
-    <path d="M0 360 Q200 320 400 350 T640 340 V460 H0Z" fill="#1d3a2b"/>
+    <g class="sun" stroke="#ee6b8e" stroke-width="6" stroke-linecap="round"><path d="M520 20v16M520 144v16M450 90h16M574 90h16M470 40l12 12M558 128l12 12M470 140l12-12M558 52l12-12"/></g>
+    <circle cx="520" cy="90" r="38" fill="#fff6c2" stroke="#03022a" stroke-width="3"/>
+    <g fill="#fff" opacity=".9"><ellipse cx="90" cy="70" rx="48" ry="16"/><ellipse cx="120" cy="58" rx="28" ry="16"/><ellipse cx="380" cy="44" rx="34" ry="12"/></g>
+    <path d="M0 360 Q200 320 400 350 T640 340 V460 H0Z" fill="#8fcb6e"/>
     <path d="M190 460 Q320 390 410 350 L470 352 Q380 400 360 460Z" fill="#e8d3a6"/>
-    <path d="M268 360 Q280 290 284 220 L328 220 Q334 290 348 364Z" fill="#8a5a2f" stroke="#fbf1d6" stroke-width="3" stroke-linejoin="round"/>
-    <g stroke="#fbf1d6" stroke-width="3"><circle cx="228" cy="170" r="72" fill="#3f8a3c"/><circle cx="388" cy="160" r="78" fill="#4f9d45"/><circle cx="306" cy="106" r="78" fill="#63b24d"/></g>
+    <path d="M268 360 Q280 290 284 220 L328 220 Q334 290 348 364Z" fill="#9a6b3f" stroke="#03022a" stroke-width="3" stroke-linejoin="round"/>
+    <g stroke="#03022a" stroke-width="3"><circle cx="228" cy="170" r="72" fill="#3f8a3c"/><circle cx="388" cy="160" r="78" fill="#4f9d45"/><circle cx="306" cy="106" r="78" fill="#63b24d"/></g>
     <circle cx="290" cy="78" r="18" fill="#fff" opacity=".22"/>
-    <defs><g id="k"><path d="M-11 0a11 11 0 0 1 22 0z" fill="#ffd301" stroke="#03022a" stroke-width="2.5"/><circle cx="0" cy="3" r="10" fill="#ffe0c2" stroke="#03022a" stroke-width="2.5"/><path d="M-11 15h22l3 28h-28z" stroke="#03022a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-5 43v12M5 43v12" stroke="#fbf1d6" stroke-width="3" stroke-linecap="round"/></g></defs>
-    <use href="#k" fill="#ee6b8e" transform="translate(420 372) scale(.8)"/><use href="#k" fill="#5aa9e6" transform="translate(462 392)"/><use href="#k" fill="#fbf1d6" transform="translate(510 372) scale(.9)"/>
+    <defs><g id="k"><path d="M-11 0a11 11 0 0 1 22 0z" fill="#ffd301" stroke="#03022a" stroke-width="2.5"/><circle cx="0" cy="3" r="10" fill="#ffe0c2" stroke="#03022a" stroke-width="2.5"/><path d="M-11 15h22l3 28h-28z" stroke="#03022a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-5 43v12M5 43v12" stroke="#03022a" stroke-width="3" stroke-linecap="round"/></g></defs>
+    <use href="#k" fill="#ee6b8e" transform="translate(420 372) scale(.8)"/><use href="#k" fill="#5aa9e6" transform="translate(462 392)"/><use href="#k" fill="#fff" transform="translate(510 372) scale(.9)"/>
   </svg>
 </div></section>
 
