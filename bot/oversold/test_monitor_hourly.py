@@ -106,12 +106,12 @@ check("기록이 없어도 에러 없음(변화 생략)", "2시간" not in t6 an
 print("\n[main() 연결 — 2시간에 한 번, --now 는 강제, TG_HOURLY=0 은 끔]")
 
 
-def run_main(argv, store, env=None):
+def run_main(argv, store, env=None, prows=None):
     """main()을 가짜 거래소·가짜 텔레그램으로 한 번 돌리고 보낸 메시지를 돌려준다."""
     sent = []
     keep = (M.E.Exchange, M.E.load_env, M.E.LIVE_STATE_PATH, M.load_mon, M.save_mon,
             M.collect_closed, M.checks, M.send, sys.argv, dict(os.environ))
-    M.E.Exchange = lambda live=True: FakeEx(rows=rows)
+    M.E.Exchange = lambda live=True: FakeEx(rows=rows if prows is None else prows)
     M.E.load_env = lambda: None
     M.E.LIVE_STATE_PATH = os.path.join(ROOT, "state", "__없는파일__.json")
     M.load_mon = lambda: store
@@ -148,6 +148,15 @@ r2d = run_main([], store, {"TG_REPORT_MIN": "50"})
 check("TG_REPORT_MIN=50 이면 1시간마다", len(r2d) == 1)
 r3 = run_main(["--now"], store)
 check("--now 는 바로 보낸다", len(r3) == 1)
+store["last_hourly"] = 0
+r_empty = run_main([], store, prows=[])
+check("열린 포지션이 없으면 정기 보고를 보내지 않는다", len(r_empty) == 0 and store["last_hourly"] == 0)
+r_empty_now = run_main(["--now"], store, prows=[])
+check("포지션이 없어도 --now 는 보낸다", len(r_empty_now) == 1 and "열린 포지션 없음" in r_empty_now[0])
+store["last_hourly"] = 0
+r_zero = run_main([], store, prows=[pos("UNIUSDT", "Buy", 5.0, 5.2, 0.0, 0, 1, size=0)])
+check("수량 0인 줄만 있으면 포지션 없음으로 본다", len(r_zero) == 0)
+check("조회가 실패하면 보내는 쪽으로(has_open=True)", M.has_open(FakeEx(boom=True)) is True)
 store2 = {"kinds": {}, "seen": [], "trades": [], "alerts": {}, "last_summary": "x"}
 r4 = run_main([], store2, {"TG_HOURLY": "0"})
 check("TG_HOURLY=0 이면 안 보낸다", len(r4) == 0 and "last_hourly" not in store2)

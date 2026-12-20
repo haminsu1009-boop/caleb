@@ -393,6 +393,16 @@ def setup():
     print(f"\n.env 에 다음 줄을 추가하세요:\n  TG_CHAT_ID={chat}")
 
 
+def has_open(ex) -> bool:
+    """열린 포지션이 하나라도 있으면 True. 조회가 실패하면 True(보고를 빠뜨리기보다 보내는 쪽)."""
+    try:
+        plist = (ex.position_rows() if hasattr(ex, "position_rows")
+                 else ex.session.get_positions(category="linear", settleCoin="USDT")["result"]["list"])
+        return any(float(p.get("size") or 0) > 0 for p in plist)
+    except Exception:
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--setup", action="store_true", help="채팅 ID 찾기 + 시험 메시지")
@@ -434,8 +444,10 @@ def main():
     # 매시간 현재 수익 — 타이머가 1시간마다 부르므로 그때마다 보낸다(50분 안에 또 불리면 건너뜀)
     # 현재 수익 보고 간격: 기본 2시간(TG_REPORT_MIN=110 분). 점검은 1시간마다 돌지만 보고는 2번에 1번만 보낸다.
     gap_min = int(os.getenv("TG_REPORT_MIN", "110"))
+    # 열린 포지션이 없으면 정기 보고는 보내지 않는다(2026-12-20 사용자 요청). --now 는 그래도 보낸다.
     if a.now or (os.getenv("TG_HOURLY", "1") != "0"
-                 and now_ms - m.get("last_hourly", 0) >= gap_min * 60_000):
+                 and now_ms - m.get("last_hourly", 0) >= gap_min * 60_000
+                 and has_open(ex)):
         try:
             if send(hourly(ex, m), a.dry) and not a.dry:
                 m["last_hourly"] = now_ms
