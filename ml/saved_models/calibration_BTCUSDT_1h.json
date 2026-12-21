@@ -6,21 +6,27 @@
   "sl": 0.006,
   "net_tp": 0.008,
   "net_sl": 0.008,
-  "oos_from": "2025-12-01 22:00:00",
-  "oos_to": "2026-12-13 23:00:00",
-  "oos_bars": 9050,
+  "oos_from": "2025-12-07 21:00:00",
+  "oos_to": "2026-12-20 23:00:00",
+  "oos_bars": 9075,
   "long": {
-    "enabled": false,
-    "reason": "손익분기 대비 우위 미검증"
+    "enabled": true,
+    "pct": 1.0,
+    "cut_score": 0.537807,
+    "wr": 53.57,
+    "wr_raw": 62.22,
+    "n": 90,
+    "wins": 56,
+    "ev_pct": 0.1956
   },
   "short": {
     "enabled": true,
     "pct": 1.0,
-    "cut_score": 0.595545,
-    "wr": 58.11,
-    "wr_raw": 66.67,
+    "cut_score": 0.597074,
+    "wr": 55.83,
+    "wr_raw": 64.44,
     "n": 90,
-    "wins": 60,
-    "ev_pct": 0.2667
+    "wins": 58,
+    "ev_pct": 0.2311
   }
 }
