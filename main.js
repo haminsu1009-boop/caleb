@@ -1362,7 +1362,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── 공지사항 ── */
         'notice.col.num':'번호','notice.col.title':'제목','notice.col.category':'구분','notice.col.date':'등록일','notice.col.views':'조회',
         'notice.tag.notice':'공지','notice.tag.general':'일반','notice.pagination.prev':'이전','notice.pagination.next':'다음',
-        'notice.total':'총 <strong>19</strong>건의 게시물이 있습니다.',
+        'notice.total':'총 <strong>20</strong>건의 게시물이 있습니다.',
         'notice.news1':'해상 컨테이너 운임 2주 연속 하락…성수기 종료로 수요 둔화',
         'notice.news2':'한·아프리카, 물류·에너지 인프라 협력 확대 논의',
         'notice.news3':'EU, 11월 1일부터 소액물품 통관 수수료 신설 예정…수출기업 영향 주시 필요',
@@ -1381,12 +1381,13 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news17':'부산항발 해상운임(KCCI) 4296…4주 연속 하락세 속 보합 전환, 유럽 항로는 8주째 상승',
         'notice.news18':'관세청, 12월 1~10일 수출 377억 달러 역대 최대…반도체 수출 243.8%↑',
         'notice.news19':'부산항발 해상운임(KCCI) 4256…5주 연속 하락, 상하이발 SCFI는 3주 연속 상승',
-        'notice.news20':'글로벌 항만 혼잡 심화…상하이 접안 대기 50시간 넘어, 주요 10개 항만 중 9곳 혼잡 <span class="new-badge">NEW</span>',
+        'notice.news20':'글로벌 항만 혼잡 심화…상하이 접안 대기 50시간 넘어, 주요 10개 항만 중 9곳 혼잡',
+        'notice.news21':'부산항발 해상운임(KCCI) 4508…6주 만에 상승 전환, 북미 노선 세 자릿수 상승 <span class="new-badge">NEW</span>',
         /* ── 홈 최근소식 미리보기 ── */
         'home.news.title':'최근 물류 동향','home.news.more':'더 많은 소식 보기',
-        'home.news.item1':'글로벌 항만 혼잡 심화…상하이 접안 대기 50시간 넘어, 주요 10개 항만 중 9곳 혼잡<span class="news-new">NEW</span>',
-        'home.news.item2':'부산항발 해상운임(KCCI) 4256…5주 연속 하락, 상하이발 SCFI는 3주 연속 상승',
-        'home.news.item3':'관세청, 12월 1~10일 수출 377억 달러 역대 최대…반도체 수출 243.8%↑',
+        'home.news.item1':'부산항발 해상운임(KCCI) 4508…6주 만에 상승 전환, 북미 노선 세 자릿수 상승<span class="news-new">NEW</span>',
+        'home.news.item2':'글로벌 항만 혼잡 심화…상하이 접안 대기 50시간 넘어, 주요 10개 항만 중 9곳 혼잡',
+        'home.news.item3':'부산항발 해상운임(KCCI) 4256…5주 연속 하락, 상하이발 SCFI는 3주 연속 상승',
         /* ── 서비스 페이지 중간 CTA ── */
         'sea.midcta.btn':'해상운송 서비스로 견적받기','air.midcta.btn':'항공운송 서비스로 견적받기',
         'land.midcta.btn':'육상운송 서비스로 견적받기','rail.midcta.btn':'철송 서비스로 견적받기',
@@ -1770,7 +1771,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── Notice ── */
         'notice.col.num':'No.','notice.col.title':'Title','notice.col.category':'Category','notice.col.date':'Date','notice.col.views':'Views',
         'notice.tag.notice':'Notice','notice.tag.general':'General','notice.pagination.prev':'Prev','notice.pagination.next':'Next',
-        'notice.total':'Total <strong>19</strong> posts',
+        'notice.total':'Total <strong>20</strong> posts',
         'notice.news1':'Container Freight Rates Fall for Second Straight Week as Peak Season Ends',
         'notice.news2':'Korea and Africa Discuss Expanding Logistics and Energy Infrastructure Cooperation',
         'notice.news3':'EU to Introduce New Customs Handling Fee for Low-Value Shipments from November 1',
@@ -1789,12 +1790,13 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news17':'Busan-Origin Container Freight Index (KCCI) at 4,296 — Four-Week Decline Flattens Out as European Routes Rise for 8th Straight Week',
         'notice.news18':'Korea Customs: Dec 1-10 Exports Hit Record $37.7B, Semiconductor Exports Surge 243.8%',
         'notice.news19':'Busan-Origin Container Freight Index (KCCI) at 4,256 — Fifth Straight Weekly Decline, Shanghai SCFI Rises for 3rd Week',
-        'notice.news20':'Global Port Congestion Worsens — Shanghai Berth Wait Tops 50 Hours, 9 of Top 10 Ports Congested <span class="new-badge">NEW</span>',
+        'notice.news20':'Global Port Congestion Worsens — Shanghai Berth Wait Tops 50 Hours, 9 of Top 10 Ports Congested',
+        'notice.news21':'Busan-Origin Container Freight Index (KCCI) at 4,508 — Rebounds After 6 Weeks, North America Routes Jump Triple Digits <span class="new-badge">NEW</span>',
         /* ── Home Recent News Preview ── */
         'home.news.title':'Recent Logistics Trends','home.news.more':'See More News',
-        'home.news.item1':'Global Port Congestion Worsens — Shanghai Berth Wait Tops 50 Hours, 9 of Top 10 Ports Congested<span class="news-new">NEW</span>',
-        'home.news.item2':'Busan-Origin Container Freight Index (KCCI) at 4,256 — Fifth Straight Weekly Decline, Shanghai SCFI Rises for 3rd Week',
-        'home.news.item3':'Korea Customs: Dec 1-10 Exports Hit Record $37.7B, Semiconductor Exports Surge 243.8%',
+        'home.news.item1':'Busan-Origin Container Freight Index (KCCI) at 4,508 — Rebounds After 6 Weeks, North America Routes Jump Triple Digits<span class="news-new">NEW</span>',
+        'home.news.item2':'Global Port Congestion Worsens — Shanghai Berth Wait Tops 50 Hours, 9 of Top 10 Ports Congested',
+        'home.news.item3':'Busan-Origin Container Freight Index (KCCI) at 4,256 — Fifth Straight Weekly Decline, Shanghai SCFI Rises for 3rd Week',
         /* ── Service Page Mid CTA ── */
         'sea.midcta.btn':'Get a Quote for Sea Freight','air.midcta.btn':'Get a Quote for Air Freight',
         'land.midcta.btn':'Get a Quote for Land Transport','rail.midcta.btn':'Get a Quote for Rail Freight',
