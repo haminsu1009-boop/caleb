@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/logistics-solutions.html",
+      "destination": "/services.html",
+      "permanent": true
+    }
+  ]
+}

@@ -1095,7 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.card1.title':'다양한 운송 수단','svc.card1.desc':'해운 FCL/LCL, 항공, 철도를 통해 전 세계 연결',
         'svc.card2.title':'다양한 화물 타입','svc.card2.desc':'일반 화물부터 위험물 및 냉동화물까지 안전한 운송',
         'svc.card3.title':'출도착지 내륙 운송','svc.card3.desc':'출발지 픽업 및 최종 도착지까지의 운송 서비스 제공',
-        'svc.card4.title':'부가 서비스','svc.card4.desc':'통관, 보험, 포장 등 국제 운송에 필요한 모든 서비스',
+        'svc.card4.title':'부가 서비스','svc.card4.desc':'통관, 배달, 보험 등 국제 운송에 필요한 서비스',
         /* ── 문의 (인덱스) ── */
         'contact.title':'언제든지 문의하세요',
         'contact.desc':'물류 관련 궁금한 사항이나 견적 문의는 전화 또는 온라인으로 남겨주시면 빠르게 연락드리겠습니다.',
@@ -1109,7 +1109,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'form.service':'문의 서비스','form.message':'문의 내용 *','form.submit':'문의 보내기',
         'form.name.ph':'이름 또는 회사명',
         'form.service.select':'서비스를 선택하세요',
-        'form.service.sea.fcl':'해상운송 (FCL)','form.service.sea.lcl':'해상운송 (LCL)','form.service.air':'항공운송','form.service.land':'육상운송','form.service.customs':'통관/포워딩','form.service.solution':'물류 솔루션','form.service.other':'기타',
+        'form.service.sea.fcl':'해상운송 (FCL)','form.service.sea.lcl':'해상운송 (LCL)','form.service.air':'항공운송','form.service.land':'육상운송','form.service.customs':'통관/포워딩','form.service.other':'기타',
         'form.message.ph':'출발지, 도착지, 화물 정보 등을 함께 입력해 주시면 빠른 견적 안내가 가능합니다.',
         'form.agree.html':'개인정보 수집·이용에 동의합니다. <a href="privacy.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">[내용보기]</a>',
         'inquiry.notice.text':'견적 정보가 자동으로 입력되었습니다. 이메일 주소와 추가 문의사항만 입력해 주세요.',
@@ -1156,7 +1156,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'page.land.label':'LAND TRANSPORT','page.land.h1':'육상운송',
         'page.rail.label':'RAIL FREIGHT','page.rail.h1':'철송',
         'page.customs.label':'CUSTOMS & FORWARDING','page.customs.h1':'통관 및 포워딩',
-        'page.sol.label':'LOGISTICS SOLUTIONS','page.sol.h1':'물류 솔루션',
+        
         'page.net.label':'GLOBAL NETWORK','page.net.h1':'글로벌 네트워크',
         'page.notice.label':'NOTICE','page.notice.h1':'공지사항',
         'page.faq.label':'FAQ','page.faq.h1':'자주 묻는 질문',
@@ -1192,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'phil.mission.title':'태인과 함께하면 다릅니다',
         'phil.mission.desc':'태인종합물류는 단순한 운송 대행사가 아닙니다. 고객의 사업 파트너로서 물류의 시작부터 끝까지 함께합니다.',
         'phil.mission.li1':'고객 맞춤형 물류 솔루션 설계 및 제공','phil.mission.li2':'전담 영업사원을 통한 1:1 밀착 관리 서비스',
-        'phil.mission.li3':'실시간 화물 현황 추적 및 신속한 보고','phil.mission.li4':'신속하고 정확한 통관 처리',
+        'phil.mission.li3':'화물 진행 현황 확인 및 신속한 보고','phil.mission.li4':'신속하고 정확한 통관 처리',
         'phil.mission.li5':'합리적이고 투명한 운임 구조','phil.mission.li6':'긴급 화물 대응 24시간 지원 체계',
         'phil.mission.btn':'견적 문의하기',
         'phil.cta.title':'태인과 함께 더 넓은 세계로','phil.cta.desc':'16년의 전문성과 40개국 글로벌 네트워크로 고객의 물류 파트너가 되겠습니다.',
@@ -1214,15 +1214,15 @@ document.addEventListener('DOMContentLoaded', () => {
         'hist.year4.title':'부산 지사 개설 및 통관 전문 서비스 강화',
         'hist.year4.li1':'부산 지사 개설 — 전국 물류 서비스 체계 확립','hist.year4.li2':'관세사 협력 통관 전문 서비스 강화',
         'hist.year4.li3':'해외 파트너 100개사 돌파 (아시아·유럽·미주)','hist.year4.li4':'항만 물류 특화 서비스 개시 (부산항, 인천항)','hist.year4.li5':'대기업 전속 물류 대행 계약 체결',
-        'hist.year3.title':'화물 보험 강화 및 물류 솔루션 사업 확장',
-        'hist.year3.li1':'화물배상 책임보험 10억원 가입 — 고객 화물 안전 강화','hist.year3.li2':'3PL(제3자 물류) 및 SCM 컨설팅 사업 본격 확장',
+        'hist.year3.title':'화물 보험 강화 및 서비스 확대',
+        'hist.year3.li1':'화물배상 책임보험 10억원 가입 — 고객 화물 안전 강화',
         'hist.year3.li3':'코로나19 대응 긴급 항공 화물 서비스 운영','hist.year3.li4':'비대면 온라인 견적 시스템 도입','hist.year3.li5':'주요 거래처 200개사 돌파',
-        'hist.year2.title':'스마트 물류 시스템 도입 및 인증 획득',
-        'hist.year2.li1':'스마트 물류 시스템(TMS/WMS) 도입으로 운영 효율화','hist.year2.li2':'ISO 9001:2015 품질경영시스템 인증 획득',
-        'hist.year2.li3':'글로벌 파트너 40개국 120개사 돌파','hist.year2.li4':'AI 기반 화물 추적 시스템 개발 및 서비스 개시','hist.year2.li5':'물류 빅데이터 분석 인프라 구축',
+        'hist.year2.title':'품질 인증 획득 및 해외 파트너 확대',
+        'hist.year2.li2':'ISO 9001:2015 품질경영시스템 인증 획득',
+        'hist.year2.li3':'글로벌 파트너 40개국 120개사 돌파',
         'hist.year1.title':'지속 성장 — 글로벌 물류 전문기업으로 도약','hist.year1.badge':'2025 ~ 현재',
-        'hist.year1.li1':'글로벌 물류 전문기업으로의 지속적 도약 추진','hist.year1.li2':'스마트 물류 플랫폼 고도화 및 디지털 전환 가속화',
-        'hist.year1.li3':'친환경 그린 물류 솔루션 개발 착수','hist.year1.li4':'신규 해외 파트너십 확대 (동남아, 중동 중심)','hist.year1.li5':'ESG 경영 체계 도입 및 지속가능성 보고서 발간',
+        'hist.year1.li1':'글로벌 물류 전문기업으로의 지속적 도약 추진',
+        'hist.year1.li3':'친환경 그린 물류 솔루션 개발 착수','hist.year1.li4':'신규 해외 파트너십 확대 (동남아, 중동 중심)',
         'hist.cta.title':'태인의 16년 전문성을 경험해보세요','hist.cta.desc':'축적된 노하우와 글로벌 네트워크로 최적의 물류 솔루션을 제공합니다.',
         'hist.cta.btn1':'견적 문의하기','hist.cta.btn2':'경영이념 보기',
         /* ── 오시는길 ── */
@@ -1248,19 +1248,19 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.fcl.title':'해상 FCL','svc.fcl.desc':'전 세계 주요 항구를 연결하는 컨테이너 단위의 해상 운송 서비스입니다.',
         'svc.fcl.li1':'20GP · 40GP · 40HC · FR · OT · RF','svc.fcl.li2':'아시아 · 유럽 · 미주 · 중동 · 아프리카','svc.fcl.li3':'선적서류 사전 검토','svc.fcl.li4':'위험물 · 냉동화물 전문',
         'svc.lcl.title':'해상 LCL','svc.lcl.desc':'소량 화물도 경쟁력 있는 가격과 전문 관리로 이용하세요.',
-        'svc.lcl.li1':'CFS→CFS · CFS→CY 혼재','svc.lcl.li2':'주간 정기 스케줄','svc.lcl.li3':'창고보관 · 픽업 · 배달 연계',
+        'svc.lcl.li1':'CFS→CFS · CFS→CY 혼재','svc.lcl.li2':'주간 정기 스케줄','svc.lcl.li3':'픽업 · 배달 연계',
         'svc.tag.sea':'해상운송','svc.air.title':'항공','svc.air.desc':'긴급 화물 및 고가 화물 운송에 최적화된 서비스입니다.',
         'svc.air.li1':'일반항공 · 전세기 · 특급화물','svc.air.li2':'위험물 · 의약품 · 생동물 · 냉동화물','svc.air.li3':'Door-to-Door 연계','svc.air.li4':'인천 · 김포 · 김해 → 전 세계',
         'svc.tag.air':'항공운송','svc.land.title':'출도착지 내륙 운송','svc.land.desc':'출발지 픽업부터 최종 목적지까지 일괄 운송합니다.',
         'svc.land.li1':'전국 배송망','svc.land.li2':'일반 · 대형 · 냉동냉장 · 위험물','svc.land.li3':'항만 · 공항 ↔ 공장 · 물류센터','svc.land.li4':'컨테이너 내륙운송(ICD 연계)',
-        'svc.tag.land':'육상운송','svc.addon.title':'부가서비스','svc.addon.sub':'통관, 보험, 포장 등 국제 운송에 필요한 모든 서비스를 선택하실 수 있습니다.',
+        'svc.tag.land':'육상운송','svc.addon.title':'부가서비스','svc.addon.sub':'통관, 배달, 보험 등 국제 운송에 필요한 서비스를 함께 지원합니다.',
         'svc.addon1.title':'수출통관 서비스','svc.addon1.desc':'수출입 통관 서류 작성 및 세관 신고 대행',
         'svc.addon2.title':'낙화 서비스','svc.addon2.desc':'화물 도착 후 수입 통관 및 배달까지 일괄 처리',
-        'svc.addon3.title':'공컨테이너 지입 서비스','svc.addon3.desc':'공컨테이너 수급 및 내륙 운송 연계',
+        
         'svc.addon4.title':'도착지 배달 서비스','svc.addon4.desc':'현지 파트너를 통한 최종 목적지까지 Door-to-Door',
-        'svc.addon5.title':'포장 서비스','svc.addon5.desc':'화물 특성에 맞는 전문 포장 및 라벨링 서비스',
-        'svc.addon6.title':'CFS 서비스','svc.addon6.desc':'컨테이너 화물 집배 및 분류 창고 서비스',
-        'svc.addon7.title':'ISF 신고 서비스','svc.addon7.desc':'미국 수출 화물 ISF(10+2) 신고 대행',
+        
+        
+        
         'svc.addon8.title':'화물 보험','svc.addon8.desc':'10억원 화물배상 책임보험 — 만일의 사고에도 안심',
         'svc.link.detail':'자세히 보기 →','svc.link.more':'자세히 →','svc.link.inquire':'문의하기 →','svc.desc2':'해상·항공·육상·철송·통관까지 원스톱으로 제공합니다',
         'svc.cta.title':'최적의 물류 솔루션을 찾고 계신가요?','svc.cta.desc':'전담 상담원이 귀사의 화물 특성에 맞는 최적 운송 방법과 운임을 빠르게 안내해드립니다.','svc.cta.btn1':'온라인 견적 문의',
@@ -1269,11 +1269,11 @@ document.addEventListener('DOMContentLoaded', () => {
         'sea.types.title':'서비스 유형','sea.fcl.desc':'전용 컨테이너를 활용한 대량화물 운송 서비스입니다.',
         'sea.fcl.li1':'20ft / 40ft / 40ft HC 컨테이너','sea.fcl.li2':'단독 컨테이너 사용으로 보안성 강화','sea.fcl.li3':'대량화물 비용 효율 최적화',
         'sea.lcl.desc':'소량화물에 최적화된 합적(혼재) 서비스입니다.',
-        'sea.lcl.li1':'소량화물 경제적 운임 제공','sea.lcl.li2':'정기적인 혼재 스케줄 운영','sea.lcl.li3':'안전한 화물 관리 및 포장',
+        'sea.lcl.li1':'소량화물 경제적 운임 제공','sea.lcl.li2':'정기적인 혼재 스케줄 운영','sea.lcl.li3':'안전한 화물 관리',
         'sea.special.title':'특수화물 운송','sea.special.desc':'위험물, 냉동화물, 초대형·중량화물 등 특수 취급이 필요한 화물 전문 해상운송 서비스입니다.',
         'sea.special.li1':'IMDG Code 준수 위험물 운송','sea.special.li2':'리퍼 컨테이너를 이용한 냉동·냉장 화물','sea.special.li3':'FR(Flat Rack)·OT(Open Top) 활용 초대형·중량화물',
         'sea.features.title':'서비스 특징','sea.feat1.title':'글로벌 해운사 네트워크','sea.feat1.desc':'세계 주요 선사들과의 긴밀한 파트너십을 통해 안정적인 선복 확보와 경쟁력 있는 운임을 제공합니다.',
-        'sea.feat2.title':'실시간 화물 추적 시스템','sea.feat2.desc':'선적부터 도착까지 화물의 위치와 상태를 실시간으로 추적할 수 있습니다.',
+        'sea.feat2.title':'화물 진행 현황 안내','sea.feat2.desc':'선사의 추적 정보를 확인해 선적부터 도착까지 진행 상황을 담당자가 안내해 드립니다.',
         'sea.feat3.title':'원스톱 통관 연계 서비스','sea.feat3.desc':'해상운송과 통관 업무를 연계한 원스톱 서비스로 절차를 간소화합니다.',
         'sea.feat4.title':'경쟁력 있는 운임 제안','sea.feat4.desc':'항로별·화물 특성별 맞춤형 운임 분석을 통해 최저가 운임을 제안합니다.',
         'sea.cta.title':'해상운송 서비스가 필요하신가요?','sea.cta.desc':'전문 물류 컨설턴트가 최적의 해상운송 솔루션을 제안해 드립니다.<br/>지금 바로 문의하시면 맞춤형 견적을 신속하게 받아보실 수 있습니다.','sea.cta.btn':'해상운송 견적 문의하기',
@@ -1288,7 +1288,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'land.type3.name':'항만·공항 연계 운송','land.type3.desc':'항만 및 공항과 연계한 픽업·배송 서비스입니다.',
         'land.type3.li1':'부두 직통 컨테이너 픽업·반납','land.type3.li2':'공항 화물 터미널 연계 딜리버리','land.type3.li3':'통관 완료 화물 즉시 배송 서비스',
         'land.features.title':'서비스 특징','land.feat1.name':'전국 차량 네트워크','land.feat1.desc':'전국 주요 거점에 차량 및 협력사 네트워크를 구축하고 있습니다.',
-        'land.feat2.name':'GPS 실시간 화물 추적','land.feat2.desc':'모든 운송 차량에 GPS를 장착하여 화물 위치를 실시간으로 추적합니다.',
+        'land.feat2.name':'GPS 화물 위치 확인','land.feat2.desc':'GPS로 운송 차량의 위치를 확인하고, 담당자가 배송 현황을 안내해 드립니다.',
         'land.feat3.name':'항만·공항 연계 원스톱 운송','land.feat3.desc':'해상·항공 운송과 연계한 원스톱 운송 서비스를 제공합니다.',
         'land.feat4.name':'전용 차량 계약 서비스','land.feat4.desc':'정기적인 물류 수요가 있는 기업을 위해 전용 차량 계약 서비스를 제공합니다.',
         'land.area.title':'전국 서비스 권역','land.area.desc':'태인종합물류는 대한민국 전역을 커버하는 광역 운송 네트워크를 운영합니다.',
@@ -1317,7 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'customs.overview.title':'통관 및 포워딩 서비스 소개','customs.overview.desc':'복잡하고 까다로운 수출입 통관 절차를 태인종합물류가 원스톱으로 처리합니다.',
         'customs.overview.box':'수출입 통관은 잘못된 HS 코드 분류, 서류 누락, 규정 미준수 등으로 인해 화물이 세관에서 지연되거나 추가 비용이 발생할 수 있습니다.',
         'customs.types.title':'서비스 유형','customs.type1.name':'수출통관','customs.type1.desc':'수출 화물의 세관 신고부터 수출 허가까지 전 과정을 대행합니다.',
-        'customs.type1.li1':'HS 코드 정확 분류 및 검토','customs.type1.li2':'수출신고서 작성 및 제출 대행','customs.type1.li3':'원산지 증명서 발급 지원','customs.type1.li4':'전략물자 수출 허가 대행',
+        'customs.type1.li1':'HS 코드 정확 분류 및 검토','customs.type1.li2':'수출신고서 작성 및 제출 대행','customs.type1.li3':'원산지 증명서 발급 지원',
         'customs.type2.name':'수입통관','customs.type2.desc':'수입 화물의 입항부터 보세창고 반입·반출, 수입신고, 관세 납부, 통관 완료까지 신속하게 처리합니다.',
         'customs.type2.li1':'FTA 협정세율 적용 관세 절감','customs.type2.li2':'세관 검사·검역 대응 지원','customs.type2.li3':'수입요건 확인 및 허가 취득 대행','customs.type2.li4':'신속 통관으로 보세료 절감',
         'customs.type3.name':'국제 포워딩','customs.type3.desc':'해상·항공·육상을 복합 활용한 국제 포워딩 서비스를 제공합니다.',
@@ -1335,26 +1335,26 @@ document.addEventListener('DOMContentLoaded', () => {
         'customs.feat4.name':'수출입 서류 일괄 대행','customs.feat4.desc':'인보이스, 패킹 리스트, B/L, AWB, 원산지 증명서 등 수출입에 필요한 모든 서류를 일괄 처리합니다.',
         'customs.cta.title':'통관·포워딩 문의가 있으신가요?','customs.cta.desc':'복잡한 수출입 절차를 태인종합물류가 원스톱으로 해결해 드립니다.<br/>전문 담당자에게 지금 바로 문의하시면 최적의 통관 방법을 안내해 드립니다.','customs.cta.btn':'통관 문의하기',
         /* ── 물류솔루션 ── */
-        'sol.overview.title':'물류 솔루션 서비스 소개','sol.overview.desc':'태인종합물류는 기업 맞춤형 3PL·4PL 물류 아웃소싱 서비스를 제공합니다.',
-        'sol.overview.box':'물류는 기업 경쟁력의 핵심 요소입니다. 그러나 자체 물류 인프라를 구축하고 운영하려면 막대한 초기 투자와 지속적인 운영 비용이 발생합니다.',
-        'sol.types.title':'서비스 유형','sol.type1.name':'3PL 아웃소싱','sol.type1.desc':'운송, 보관, 유통 등 물류 전반을 통합 관리하는 제3자 물류(3PL) 서비스입니다.',
-        'sol.type1.li1':'수배송·보관·유통 통합 관리','sol.type1.li2':'전국 물류 네트워크 활용','sol.type1.li3':'재고 관리 및 입출고 서비스','sol.type1.li4':'물류 정보 시스템(WMS/TMS) 연동',
-        'sol.type2.name':'4PL 컨설팅','sol.type2.desc':'공급망(Supply Chain) 전체를 최적화하는 제4자 물류(4PL) 컨설팅 서비스입니다.',
-        'sol.type2.li1':'공급망 현황 분석 및 개선 컨설팅','sol.type2.li2':'복수 물류 파트너 통합 조율','sol.type2.li3':'KPI 기반 성과 관리 및 보고','sol.type2.li4':'물류 전략 수립 및 실행 지원',
-        'sol.features.title':'서비스 특징','sol.feat1.name':'기업 맞춤형 물류 설계','sol.feat1.desc':'고객사의 업종, 화물 특성, 물동량, 배송 권역 등을 종합 분석하여 최적화된 맞춤형 물류 솔루션을 설계합니다.',
-        'sol.feat2.name':'통합 물류 정보 시스템','sol.feat2.desc':'WMS(창고관리시스템), TMS(운송관리시스템)를 연동한 실시간 물류 가시성을 제공합니다.',
-        'sol.feat3.name':'해상·항공·육상 통합 운영','sol.feat3.desc':'해상운송, 항공운송, 육상운송, 통관 서비스를 하나의 파트너로 통합 운영합니다.',
-        'sol.feat4.name':'성과 기반 SLA 관리','sol.feat4.desc':'명확한 SLA(서비스 수준 협약)를 기반으로 납기 준수율, 오배송률 등 주요 KPI를 정기적으로 측정하고 보고합니다.',
-        'sol.benefits.title':'도입 효과','sol.benefit1.name':'물류 비용 절감','sol.benefit1.desc':'전문 물류 인프라와 규모의 경제를 활용해 물류 운영 비용을 평균 15~30% 절감합니다.',
-        'sol.benefit2.name':'핵심 사업 집중','sol.benefit2.desc':'물류 운영에 소요되는 인력·시간·비용을 핵심 사업에 집중할 수 있습니다.',
-        'sol.benefit3.name':'전문 인력 활용','sol.benefit3.desc':'물류 각 분야의 전문 인력과 축적된 노하우를 즉시 활용할 수 있습니다.',
-        'sol.benefit4.name':'유연한 확장성','sol.benefit4.desc':'사업 성장에 따른 물류 규모 확장이 즉각 가능합니다.',
-        'sol.customers.title':'주요 고객군','sol.customers.desc':'태인종합물류의 물류 솔루션은 다양한 산업 분야의 기업에 최적화된 서비스를 제공합니다.',
-        'sol.customer.tag1':'🏭 제조업체 (생산·부품 조달 물류)','sol.customer.tag2':'🛒 유통업체 (도소매 배송 물류)',
-        'sol.customer.tag3':'💻 이커머스 (온라인 풀필먼트)','sol.customer.tag4':'🌏 수출입 기업 (국제 물류 일관화)',
-        'sol.customer.tag5':'🏥 의약·바이오 (콜드체인 물류)','sol.customer.tag6':'👗 패션·소비재 (시즌 물량 대응)',
-        'sol.customer.tag7':'🔧 중공업·플랜트 (대형 장비 물류)','sol.customer.tag8':'🛒 스타트업·중소기업 (물류 인프라 확보)',
-        'sol.cta.title':'맞춤형 물류 솔루션을 찾고 계신가요?','sol.cta.desc':'귀사의 물류 현황을 분석하고 최적의 3PL·4PL 솔루션을 제안해 드립니다.<br/>전문 물류 컨설턴트와 무료 상담을 시작해 보세요.','sol.cta.btn':'물류 솔루션 상담하기',
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         /* ── 글로벌 네트워크 ── */
         'net.overview.title':'40여 개국, 120여 개 해외파트너','net.overview.desc':'미주/유럽/동남아/중국 등 현지 지사 및 파트너사를 통한 전세계 네트워킹',
         'net.map.badge.num':'40+','net.map.badge.label':'개국 · 120+ 파트너',
@@ -1367,7 +1367,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'faq.q5':'화물 보험은 어떻게 되나요?','faq.a5':'태인종합물류는 화물배상 책임보험 10억원에 가입되어 있어 운송 중 발생하는 손해에 대비하고 있습니다.',
         'faq.q6':'서비스 가능 국가는 어디인가요?','faq.a6':'WCA(World Cargo Association) 회원사로서 40여 개국, 120여 개 해외 파트너와 협력하고 있습니다.',
         'faq.q7':'부산 지사에서도 동일한 서비스를 받을 수 있나요?','faq.a7':'네, 부산 지사(051-464-7056)에서 서울 본사와 동일한 물류 서비스를 제공합니다.',
-        'faq.q8':'3PL 서비스란 무엇인가요?','faq.a8':'3PL(Third Party Logistics, 제3자 물류)은 기업의 물류 업무(운송, 보관, 유통 등)를 전문 물류 기업에 위탁하는 서비스입니다.',
+        
         'faq.q9':'위험물 운송도 가능한가요?','faq.a9':'네, IMDG Code(해상), IATA(항공) 등 국제 위험물 규정에 따라 위험물 운송이 가능합니다.',
         'faq.q10':'운송 중 화물 현황을 확인할 수 있나요?','faq.a10':'네, 선사 및 항공사의 추적 시스템을 통해 화물 현황을 실시간으로 확인하실 수 있도록 안내해 드립니다.',
         'faq.cta.title':'찾으시는 답변이 없으신가요?','faq.cta.desc':'전문 상담원이 직접 도와드립니다.','faq.cta.btn':'1:1 문의하기',
@@ -1380,7 +1380,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'cs.form.name':'이름/회사명 *','cs.form.phone':'연락처 *','cs.form.email':'이메일',
         'cs.form.service':'문의 서비스','cs.form.service.placeholder':'서비스를 선택하세요',
         'cs.form.svc.fcl':'해상운송 (FCL)','cs.form.svc.lcl':'해상운송 (LCL)','cs.form.svc.air':'항공운송',
-        'cs.form.svc.land':'육상운송','cs.form.svc.customs':'통관/포워딩','cs.form.svc.sol':'물류 솔루션','cs.form.svc.other':'기타',
+        'cs.form.svc.land':'육상운송','cs.form.svc.customs':'통관/포워딩','cs.form.svc.other':'기타',
         'cs.form.message':'문의 내용 *','cs.form.agree':'개인정보 수집·이용에 동의합니다. <a href="privacy.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">[내용보기]</a>','cs.form.submit':'문의 보내기',
         /* ── 공지사항 ── */
         'notice.col.num':'번호','notice.col.title':'제목','notice.col.category':'구분','notice.col.date':'등록일','notice.col.views':'조회',
@@ -1486,7 +1486,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.card1.title':'Multiple Transport Modes','svc.card1.desc':'Global connectivity via FCL/LCL, air, and rail',
         'svc.card2.title':'All Cargo Types','svc.card2.desc':'From general freight to hazmat and refrigerated goods',
         'svc.card3.title':'Inland Transport','svc.card3.desc':'Door-to-door pickup and final delivery services',
-        'svc.card4.title':'Value-Added Services','svc.card4.desc':'Customs, insurance, packaging — everything you need',
+        'svc.card4.title':'Value-Added Services','svc.card4.desc':'Customs, delivery and insurance for international shipping',
         /* ── Contact ── */
         'contact.title':'Contact Us Anytime',
         'contact.desc':'For logistics inquiries or quotation requests, contact us by phone or online and we will respond promptly.',
@@ -1500,7 +1500,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'form.service':'Service Type','form.message':'Message *','form.submit':'Send Inquiry',
         'form.name.ph':'Name or company name',
         'form.service.select':'Select a service',
-        'form.service.sea.fcl':'Ocean Freight (FCL)','form.service.sea.lcl':'Ocean Freight (LCL)','form.service.air':'Air Freight','form.service.land':'Land Transport','form.service.customs':'Customs / Forwarding','form.service.solution':'Logistics Solutions','form.service.other':'Other',
+        'form.service.sea.fcl':'Ocean Freight (FCL)','form.service.sea.lcl':'Ocean Freight (LCL)','form.service.air':'Air Freight','form.service.land':'Land Transport','form.service.customs':'Customs / Forwarding','form.service.other':'Other',
         'form.message.ph':'Please include origin, destination, and cargo details for a faster quote.',
         'form.agree.html':'I agree to the collection and use of personal information. <a href="privacy.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">[View Details]</a>',
         'inquiry.notice.text':'Your quote details have been pre-filled. Please enter your email and any additional notes.',
@@ -1547,7 +1547,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'page.land.label':'LAND TRANSPORT','page.land.h1':'Land Transport',
         'page.rail.label':'RAIL FREIGHT','page.rail.h1':'Rail Freight',
         'page.customs.label':'CUSTOMS & FORWARDING','page.customs.h1':'Customs & Forwarding',
-        'page.sol.label':'LOGISTICS SOLUTIONS','page.sol.h1':'Logistics Solutions',
+        
         'page.net.label':'GLOBAL NETWORK','page.net.h1':'Global Network',
         'page.notice.label':'NOTICE','page.notice.h1':'Notice',
         'page.faq.label':'FAQ','page.faq.h1':'Frequently Asked Questions',
@@ -1583,7 +1583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'phil.mission.title':"It's Different with Taein",
         'phil.mission.desc':'Taein General Logistics is not just a freight forwarder. As your business partner, we accompany you from the start to the finish of logistics.',
         'phil.mission.li1':'Design and provision of customized logistics solutions','phil.mission.li2':'1-on-1 dedicated management service through assigned sales staff',
-        'phil.mission.li3':'Real-time cargo status tracking and prompt reporting','phil.mission.li4':'Fast and accurate customs clearance processing',
+        'phil.mission.li3':'Checking cargo status and prompt reporting','phil.mission.li4':'Fast and accurate customs clearance processing',
         'phil.mission.li5':'Reasonable and transparent freight rate structure','phil.mission.li6':'24-hour emergency cargo response system',
         'phil.mission.btn':'Request a Quote',
         'phil.cta.title':'A Wider World with Taein','phil.cta.desc':'We will be your logistics partner with 16 years of expertise and a global network spanning 40+ countries.',
@@ -1605,15 +1605,15 @@ document.addEventListener('DOMContentLoaded', () => {
         'hist.year4.title':'Busan Branch Opening & Customs Service Strengthening',
         'hist.year4.li1':'Opened Busan branch — established nationwide logistics service system','hist.year4.li2':'Strengthened specialized customs clearance service with customs brokers',
         'hist.year4.li3':'Surpassed 100 overseas partner companies (Asia, Europe, Americas)','hist.year4.li4':'Launched port logistics service (Busan Port, Incheon Port)','hist.year4.li5':'Signed exclusive logistics agency contracts with major corporations',
-        'hist.year3.title':'Cargo Insurance Enhancement & Logistics Solutions Expansion',
-        'hist.year3.li1':'Enrolled in KRW 1 billion cargo liability insurance','hist.year3.li2':'Full-scale expansion of 3PL and SCM consulting business',
+        'hist.year3.title':'Cargo Insurance Enhancement & Service Expansion',
+        'hist.year3.li1':'Enrolled in KRW 1 billion cargo liability insurance',
         'hist.year3.li3':'Operated emergency air freight services in response to COVID-19','hist.year3.li4':'Introduced non-contact online quotation system','hist.year3.li5':'Surpassed 200 key clients',
-        'hist.year2.title':'Smart Logistics System Introduction & Certification',
-        'hist.year2.li1':'Improved operational efficiency by introducing Smart Logistics System (TMS/WMS)','hist.year2.li2':'Obtained ISO 9001:2015 Quality Management System certification',
-        'hist.year2.li3':'Surpassed 40 countries and 120 global partners','hist.year2.li4':'Developed and launched AI-based cargo tracking system','hist.year2.li5':'Built logistics big data analytics infrastructure',
+        'hist.year2.title':'Quality Certification & Partner Expansion',
+        'hist.year2.li2':'Obtained ISO 9001:2015 Quality Management System certification',
+        'hist.year2.li3':'Surpassed 40 countries and 120 global partners',
         'hist.year1.title':'Continued Growth — Leap to Global Logistics Specialist','hist.year1.badge':'2025 ~ Present',
-        'hist.year1.li1':'Continuing pursuit of growth as a global logistics specialist','hist.year1.li2':'Upgrading smart logistics platform and accelerating digital transformation',
-        'hist.year1.li3':'Started developing eco-friendly green logistics solutions','hist.year1.li4':'Expanded new overseas partnerships (focused on Southeast Asia & Middle East)','hist.year1.li5':'Introduced ESG management system and published sustainability report',
+        'hist.year1.li1':'Continuing pursuit of growth as a global logistics specialist',
+        'hist.year1.li3':'Started developing eco-friendly green logistics solutions','hist.year1.li4':'Expanded new overseas partnerships (focused on Southeast Asia & Middle East)',
         'hist.cta.title':"Experience Taein's 16 Years of Expertise",'hist.cta.desc':'We provide optimal logistics solutions backed by accumulated know-how and a global network.',
         'hist.cta.btn1':'Request a Quote','hist.cta.btn2':'View Philosophy',
         /* ── Directions ── */
@@ -1656,7 +1656,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.lcl.title':'Ocean LCL','svc.lcl.desc':'Competitive pricing and professional management even for small shipments.',
         'svc.lcl.li1':'CFS→CFS · CFS→CY consolidation',
         'svc.lcl.li2':'Weekly fixed schedule',
-        'svc.lcl.li3':'Storage · pickup · delivery',
+        'svc.lcl.li3':'Pickup · delivery',
         'svc.tag.sea':'Ocean Freight',
         'svc.air.title':'Air Freight','svc.air.desc':'Service optimized for urgent and high-value cargo.',
         'svc.air.li1':'Commercial · Charter · Express',
@@ -1670,14 +1670,14 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.land.li3':'Port/Airport ↔ Factory/DC',
         'svc.land.li4':'Container inland transport (ICD)',
         'svc.tag.land':'Land Transport',
-        'svc.addon.title':'Value-Added Services','svc.addon.sub':'Choose from all services needed for international shipping: customs, insurance, packaging, and more.',
+        'svc.addon.title':'Value-Added Services','svc.addon.sub':'Customs clearance, delivery and insurance to support your international shipments.',
         'svc.addon1.title':'Export Customs Clearance','svc.addon1.desc':'Customs document preparation and customs declaration for export/import',
         'svc.addon2.title':'Import Delivery Service','svc.addon2.desc':'All-in-one import customs clearance and delivery after cargo arrival',
-        'svc.addon3.title':'Empty Container Trucking','svc.addon3.desc':'Empty container sourcing and inland transport connection',
+        
         'svc.addon4.title':'Destination Delivery','svc.addon4.desc':'Door-to-Door to final destination via local partners',
-        'svc.addon5.title':'Packaging Service','svc.addon5.desc':'Professional packaging and labeling tailored to cargo characteristics',
-        'svc.addon6.title':'CFS Service','svc.addon6.desc':'Container cargo collection/distribution warehouse service',
-        'svc.addon7.title':'ISF Filing Service','svc.addon7.desc':'ISF (10+2) filing service for US-bound export cargo',
+        
+        
+        
         'svc.addon8.title':'Cargo Insurance','svc.addon8.desc':'KRW 1 billion cargo liability insurance — peace of mind for any incident',
         'svc.link.detail':'Learn More →','svc.link.more':'Details →','svc.link.inquire':'Inquire →','svc.desc2':'One-stop: sea, air, land, rail and customs',
         'svc.cta.title':'Looking for the Best Logistics Solution?','svc.cta.desc':'Our dedicated consultants will quickly guide you on the best shipping method and rates for your cargo.','svc.cta.btn1':'Online Quote Inquiry',
@@ -1686,11 +1686,11 @@ document.addEventListener('DOMContentLoaded', () => {
         'sea.types.title':'Service Types','sea.fcl.desc':'Full-container ocean freight service for bulk cargo — dedicated container without mixing.',
         'sea.fcl.li1':'20ft / 40ft / 40ft HC containers','sea.fcl.li2':'Enhanced security with dedicated container use','sea.fcl.li3':'Optimized cost efficiency for bulk cargo',
         'sea.lcl.desc':'Consolidation service optimized for small shipments — share a container to reduce freight costs.',
-        'sea.lcl.li1':'Economical rates for small cargo','sea.lcl.li2':'Regular consolidation schedule operation','sea.lcl.li3':'Safe cargo management and packaging',
+        'sea.lcl.li1':'Economical rates for small cargo','sea.lcl.li2':'Regular consolidation schedule operation','sea.lcl.li3':'Safe cargo management',
         'sea.special.title':'Special Cargo Transport','sea.special.desc':'Specialized ocean transport for hazardous materials, refrigerated cargo, oversized/heavy cargo, and other items requiring special handling.',
         'sea.special.li1':'Hazardous goods compliant with IMDG Code','sea.special.li2':'Refrigerated/frozen cargo using reefer containers','sea.special.li3':'Oversized/heavy cargo using FR (Flat Rack) and OT (Open Top) containers',
         'sea.features.title':'Service Features','sea.feat1.title':'Global Shipping Network','sea.feat1.desc':'Stable space allocation and competitive rates through close partnerships with major global shipping lines including MSC, COSCO, and Evergreen.',
-        'sea.feat2.title':'Real-Time Cargo Tracking','sea.feat2.desc':'Track the location and status of your cargo in real time from loading to arrival via our online portal and mobile.',
+        'sea.feat2.title':'Shipment Status Updates','sea.feat2.desc':'Our staff check carrier tracking information and keep you updated from loading to arrival.',
         'sea.feat3.title':'One-Stop Customs Clearance','sea.feat3.desc':'Simplify procedures with a one-stop service linking ocean freight and customs clearance — from document prep to customs declaration.',
         'sea.feat4.title':'Competitive Rate Proposals','sea.feat4.desc':'We propose the lowest rates through route-specific and cargo-specific rate analysis with regular market monitoring.',
         'sea.cta.title':'Need Ocean Freight Service?','sea.cta.desc':'Our expert logistics consultants will propose the optimal ocean freight solution.<br/>Contact us now to receive a customized quote quickly.','sea.cta.btn':'Request Ocean Freight Quote',
@@ -1705,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'land.type3.name':'Port / Airport Linked Transport','land.type3.desc':'Pickup and delivery service linked to ports and airports — swift pickup on vessel arrival.',
         'land.type3.li1':'Direct container pickup/return at berth','land.type3.li2':'Airport cargo terminal-linked delivery','land.type3.li3':'Immediate delivery after customs clearance',
         'land.features.title':'Service Features','land.feat1.name':'Nationwide Vehicle Network','land.feat1.desc':'Vehicle and partner networks at major nationwide bases — rapid dispatch for urgent logistics needs.',
-        'land.feat2.name':'GPS Real-Time Cargo Tracking','land.feat2.desc':'All transport vehicles equipped with GPS for real-time cargo location tracking via web or mobile.',
+        'land.feat2.name':'GPS Location Checks','land.feat2.desc':'We check vehicle locations by GPS and our staff keep you updated on delivery status.',
         'land.feat3.name':'Port/Airport One-Stop Transport','land.feat3.desc':'One-stop transport service linked with sea and air transport — immediate delivery after customs clearance.',
         'land.feat4.name':'Dedicated Vehicle Contract','land.feat4.desc':'Dedicated vehicle contract service for companies with regular logistics needs — stable availability and cost reduction.',
         'land.area.title':'Nationwide Service Areas','land.area.desc':'Taein General Logistics operates a wide transport network covering all of South Korea.',
@@ -1735,7 +1735,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'customs.overview.box':'Import/export customs clearance can result in delays or additional costs due to incorrect HS code classification, missing documents, or non-compliance. Taein General Logistics works with professional customs brokers to strictly comply with customs laws.',
         'customs.types.title':'Service Types','customs.type1.name':'Export Customs Clearance','customs.type1.desc':'We handle the entire process from customs declaration to export license for export cargo — accurate HS code classification ensures timely shipment.',
         'customs.type1.li1':'Accurate HS code classification and review','customs.type1.li2':'Export declaration form preparation and submission',
-        'customs.type1.li3':'Certificate of origin issuance support','customs.type1.li4':'Strategic goods export license acquisition',
+        'customs.type1.li3':'Certificate of origin issuance support',
         'customs.type2.name':'Import Customs Clearance','customs.type2.desc':'We handle everything from cargo arrival to import declaration, customs payment, and clearance — with FTA preferential tariff application and customs inspection support.',
         'customs.type2.li1':'FTA preferential tariff application for customs savings','customs.type2.li2':'Customs inspection/quarantine response support',
         'customs.type2.li3':'Import requirement verification and license acquisition','customs.type2.li4':'Bonded fee reduction through fast clearance',
@@ -1755,30 +1755,29 @@ document.addEventListener('DOMContentLoaded', () => {
         'customs.feat3.name':'Tax Optimization Consulting','customs.feat3.desc':'We minimize tariff burden through FTA preferential tariff application, tariff classification optimization, and exemption/refund system utilization.',
         'customs.feat4.name':'Import/Export Document Bulk Service','customs.feat4.desc':'We prepare, compile, and submit all required documents in one batch: invoice, packing list, B/L, AWB, certificate of origin, quarantine certificate, and more.',
         'customs.cta.title':'Customs & Forwarding Inquiry?','customs.cta.desc':'Taein General Logistics resolves complex import/export procedures in one stop.<br/>Contact our expert representative now for guidance on the optimal customs method.','customs.cta.btn':'Customs Inquiry',
-        /* ── Logistics Solutions ── */
-        'sol.overview.title':'Logistics Solutions Service Overview','sol.overview.desc':'Taein General Logistics provides customized 3PL/4PL logistics outsourcing services — integrating transport, storage, distribution, and customs clearance.',
-        'sol.overview.box':'Logistics is a key element of corporate competitiveness. Building your own logistics infrastructure requires enormous investment. Taein General Logistics handles all your logistics needs so you can focus on your core business.',
-        'sol.types.title':'Service Types','sol.type1.name':'3PL Outsourcing','sol.type1.desc':'Third-party logistics (3PL) service integrating and managing transport, storage, and distribution — enabling you to focus on your core business.',
-        'sol.type1.li1':'Integrated transport, storage, and distribution management','sol.type1.li2':'Nationwide logistics network utilization',
-        'sol.type1.li3':'Inventory management and inbound/outbound services','sol.type1.li4':'Logistics information system (WMS/TMS) integration',
-        'sol.type2.name':'4PL Consulting','sol.type2.desc':'Fourth-party logistics (4PL) consulting service optimizing the entire supply chain — deep analysis and multi-partner integration.',
-        'sol.type2.li1':'Supply chain status analysis and improvement consulting','sol.type2.li2':'Multiple logistics partner integrated coordination',
-        'sol.type2.li3':'KPI-based performance management and reporting','sol.type2.li4':'Logistics strategy development and execution support',
-        'sol.features.title':'Service Features','sol.feat1.name':'Customized Logistics Design','sol.feat1.desc':'Optimized logistics solutions designed through comprehensive analysis of company type, cargo characteristics, volume, and delivery area.',
-        'sol.feat2.name':'Integrated Logistics Information System','sol.feat2.desc':'Real-time logistics visibility through WMS and TMS integration — monitor inventory status, delivery progress, and cost analysis.',
-        'sol.feat3.name':'Integrated Sea/Air/Land Operations','sol.feat3.desc':'Ocean freight, air freight, land transport, and customs services integrated with a single partner — single point of contact.',
-        'sol.feat4.name':'SLA-Based Performance Management','sol.feat4.desc':'Regular measurement and reporting of key KPIs including on-time delivery rate, mis-delivery rate, and customer satisfaction based on clear SLA.',
-        'sol.benefits.title':'Benefits of Adoption',
-        'sol.benefit1.name':'Logistics Cost Reduction','sol.benefit1.desc':'Reduce logistics operating costs by an average of 15–30% through professional logistics infrastructure and economies of scale.',
-        'sol.benefit2.name':'Focus on Core Business','sol.benefit2.desc':'Concentrate human resources, time, and costs spent on logistics operations on your core business.',
-        'sol.benefit3.name':'Utilize Expert Staff','sol.benefit3.desc':'Immediately access specialized personnel and accumulated know-how — a verified team manages logistics without recruitment costs.',
-        'sol.benefit4.name':'Flexible Scalability','sol.benefit4.desc':'Instant logistics scaling as your business grows — elastic response to volume changes during peak and off-peak seasons.',
-        'sol.customers.title':'Key Customer Groups','sol.customers.desc':"Taein General Logistics' logistics solutions provide optimized services for companies in various industries.",
-        'sol.customer.tag1':'🏭 Manufacturers (production & parts procurement)','sol.customer.tag2':'🛒 Distributors (wholesale/retail delivery)',
-        'sol.customer.tag3':'💻 E-commerce (online fulfillment)','sol.customer.tag4':'🌏 Import/Export companies (international logistics integration)',
-        'sol.customer.tag5':'🏥 Pharmaceutical/Biotech (cold chain logistics)','sol.customer.tag6':'👗 Fashion/Consumer goods (seasonal volume)',
-        'sol.customer.tag7':'🔧 Heavy industry/Plant (large equipment logistics)','sol.customer.tag8':'🛒 Startups/SMEs (logistics infrastructure)',
-        'sol.cta.title':'Looking for Customized Logistics Solutions?','sol.cta.desc':'We analyze your logistics status and propose the optimal 3PL/4PL solution.<br/>Start a free consultation with our expert logistics consultants.','sol.cta.btn':'Consult on Logistics Solutions',
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         /* ── Global Network ── */
         'net.overview.title':'40+ Countries, 120+ Overseas Partners','net.overview.desc':'Global networking through local offices and partners in the Americas, Europe, Southeast Asia, China, and more',
         'net.map.badge.num':'40+','net.map.badge.label':'COUNTRIES · 120+ PARTNERS',
@@ -1791,7 +1790,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'faq.q5':'What about cargo insurance?','faq.a5':'Taein General Logistics has KRW 1 billion in cargo liability insurance. For high-value cargo, we can also arrange separate cargo insurance (All Risk/WA).',
         'faq.q6':'Which countries do you service?','faq.a6':'As a WCA (World Cargo Association) member, we cooperate with 120+ overseas partners in 40+ countries including Asia, Europe, Americas, Middle East, and Africa.',
         'faq.q7':'Can I receive the same service at the Busan branch?','faq.a7':'Yes, our Busan branch (051-464-7056) provides the same logistics services as the Seoul headquarters with specialization in Busan Port-connected services.',
-        'faq.q8':'What is 3PL service?','faq.a8':'3PL (Third Party Logistics) is a service where a professional company takes charge of a company\'s logistics operations. Companies can focus on their core business while utilizing professional logistics infrastructure.',
+        
         'faq.q9':'Can you transport hazardous goods?','faq.a9':'Yes, we can transport hazardous goods in accordance with IMDG Code (sea) and IATA (air) international regulations. Transport methods and costs vary by classification — please consult in advance.',
         'faq.q10':'Can I check cargo status during transport?','faq.a10':'Yes, we guide you to check cargo status in real time through the shipping line\'s or airline\'s tracking system. Our representative also regularly reports progress.',
         'faq.cta.title':"Can't find the answer you're looking for?",'faq.cta.desc':'Our expert consultants will help you directly.','faq.cta.btn':'1-on-1 Inquiry',
@@ -1804,7 +1803,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'cs.form.name':'Name / Company *','cs.form.phone':'Phone *','cs.form.email':'Email',
         'cs.form.service':'Service','cs.form.service.placeholder':'Select a service',
         'cs.form.svc.fcl':'Ocean Freight (FCL)','cs.form.svc.lcl':'Ocean Freight (LCL)','cs.form.svc.air':'Air Freight',
-        'cs.form.svc.land':'Land Transport','cs.form.svc.customs':'Customs / Forwarding','cs.form.svc.sol':'Logistics Solutions','cs.form.svc.other':'Other',
+        'cs.form.svc.land':'Land Transport','cs.form.svc.customs':'Customs / Forwarding','cs.form.svc.other':'Other',
         'cs.form.message':'Message *','cs.form.agree':'I agree to the collection and use of personal information. <a href="privacy.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">[View Details]</a>','cs.form.submit':'Send Inquiry',
         /* ── Notice ── */
         'notice.col.num':'No.','notice.col.title':'Title','notice.col.category':'Category','notice.col.date':'Date','notice.col.views':'Views',
