@@ -123,6 +123,32 @@ function 유저차단해제(userId) {
   Logger.log('차단 해제: ' + userId);
 }
 
+function 계정병합() {
+  var src = getUserData_('8624472047');
+  var dst = getUserData_('K5081869227');
+  var srcBLs = src.bls || [];
+  var dstBLs = dst.bls || [];
+  srcBLs.forEach(function(bl) {
+    if (!dstBLs.some(function(b) { return b.blNo === bl.blNo; })) {
+      dstBLs.push(bl);
+      Logger.log('이동: ' + bl.blNo);
+    } else {
+      Logger.log('이미 있음: ' + bl.blNo);
+    }
+  });
+  dst.bls = dstBLs;
+  saveUserData_('K5081869227', dst);
+
+  // ALL_USERS 정리: undefined·8624472047 제거
+  var users = getAllUsers_().filter(function(u) {
+    return u && u !== 'undefined' && u !== '8624472047';
+  });
+  if (users.indexOf('K5081869227') === -1) users.unshift('K5081869227');
+  saveAllUsers_(users);
+  Logger.log('병합 완료. 유저 목록: ' + JSON.stringify(users));
+  Logger.log('K5081869227 BL 총 ' + dst.bls.length + '개');
+}
+
 function 트리거재설정() {
   ScriptApp.getProjectTriggers().forEach(function(t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('checkAllBLs').timeBased().everyMinutes(1).create();
