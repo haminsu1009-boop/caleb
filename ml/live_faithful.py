@@ -126,7 +126,7 @@ def divs(X):
     return out
 
 
-def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None):
+def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0):
     """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
     w = dict(dict(long=.015, short=.40, div=.40), **(w or {}))
     idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1}
@@ -150,6 +150,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap
         cash += pl; got.append(dict(tr, pl=pl, eq=p["eq"], n=n, xb=b))
 
     for b in range(i0, i1):
+        if dep and b > i0 and idx[b].day == 1 and idx[b].hour == 0: cash += dep; d0 += dep   # 매달 1일 입금(시작 자본 대비)
         o, h, l, c = P["open"][b], P["high"][b], P["low"][b], P["close"][b]
         keep = []
         for p in op:
