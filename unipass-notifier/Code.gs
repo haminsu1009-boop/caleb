@@ -301,7 +301,7 @@ function addBL(userId, blNo, interval) {
       var tgId = d2.telegramChatId || null;
       if (tgId) { try { sendTelegram_(tgId, msg); } catch(e) {} }
       if (d2.kakaoToken) { try { sendKakao_(userId, msg.replace(/<[^>]+>/g, '')); } catch(e) {} }
-      if (d2.discordWebhook) { try { sendDiscord_(d2.discordWebhook, blNo, latest ? latest.cargSttNm : null, terminal, terminalPhone, true); } catch(e) {} }
+      if (d2.discordWebhook) { try { sendDiscord_(d2.discordWebhook, blNo, latest, terminal, terminalPhone, true); } catch(e) {} }
     }
   } catch(e) {}
 
@@ -469,7 +469,7 @@ function checkBL_(userId, blNo, forceNotify) {
     var data = getUserData_(userId);
     if (data.telegramChatId) { try { sendTelegram_(data.telegramChatId, msg); } catch(e) {} }
     if (data.kakaoToken) { try { sendKakao_(userId, msg.replace(/<[^>]+>/g, '')); } catch(e) {} }
-    if (data.discordWebhook) { try { sendDiscord_(data.discordWebhook, blNo, latest ? latest.cargSttNm : null, terminal, terminalPhone, !prev && !forceNotify); } catch(e) {} }
+    if (data.discordWebhook) { try { sendDiscord_(data.discordWebhook, blNo, latest, terminal, terminalPhone, !prev && !forceNotify); } catch(e) {} }
   }
   props.setProperty(stateKey, JSON.stringify({ summaryLine: sl, terminalName: terminal || null, terminalPhone: terminalPhone || null }));
 }
@@ -598,28 +598,32 @@ function sendTelegram_(chatId, text) {
   });
 }
 
-function sendDiscord_(webhookUrl, blNo, latestStatus, terminal, terminalPhone, isFirst) {
+function sendDiscord_(webhookUrl, blNo, latest, terminal, terminalPhone, isFirst) {
+  var status = latest ? (latest.cargTrcnRelaBsopTpcd || latest.csclPrgsStts || latest.prgsStts || latest.cargTrcnRsltNm || '') : '';
   var color = 0x5865F2;
-  if (latestStatus) {
-    var s = String(latestStatus);
-    if (s.indexOf('수리') !== -1 || s.indexOf('반출') !== -1) color = 0x23A55A;
-    else if (s.indexOf('검사') !== -1 || s.indexOf('보류') !== -1) color = 0xFEE75C;
-    else if (s.indexOf('반송') !== -1 || s.indexOf('취하') !== -1) color = 0xED4245;
+  if (status) {
+    if (status.indexOf('수리') !== -1 || status.indexOf('반출') !== -1) color = 0x23A55A;
+    else if (status.indexOf('검사') !== -1 || status.indexOf('보류') !== -1) color = 0xFEE75C;
+    else if (status.indexOf('반송') !== -1 || status.indexOf('취하') !== -1) color = 0xED4245;
   }
-  var fields = [{ name: 'BL 번호', value: '`' + blNo + '`', inline: true }];
-  if (latestStatus) fields.push({ name: '상태', value: String(latestStatus), inline: true });
-  if (terminal) fields.push({ name: '터미널', value: String(terminal) + (terminalPhone ? ' (' + String(terminalPhone) + ')' : ''), inline: false });
-  var payload = JSON.stringify({ embeds: [{
-    title: isFirst ? '📦 BL 추적 시작' : '🔔 통관 상태 변경',
-    color: color, fields: fields,
-    footer: { text: '유니패스 통관 알림 • ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') },
-  }]});
-  Logger.log('Discord 발송 시도: ' + blNo + ' → ' + webhookUrl.substring(0, 50) + '...');
-  var resp = UrlFetchApp.fetch(webhookUrl, {
+  var statusAt = latest ? formatDttm_(latest.prcsDttm || latest.cargTrcnPrcsDttm || latest.prcsDt) : '-';
+  var checkedAt = Utilities.formatDate(new Date(), 'Asia/Seoul', 'MM월 dd일 HH시 mm분');
+  var fields = [
+    { name: '🚢 BL번호', value: '`' + blNo + '`', inline: true },
+  ];
+  if (status) fields.push({ name: '📌 현재 상태', value: status, inline: true });
+  if (statusAt) fields.push({ name: '🕐 상태 발생', value: statusAt, inline: false });
+  if (terminal) fields.push({ name: '🏭 장치장', value: terminal + (terminalPhone ? ' (' + terminalPhone + ')' : ''), inline: false });
+  fields.push({ name: '🔍 조회', value: checkedAt, inline: false });
+
+  UrlFetchApp.fetch(webhookUrl, {
     method: 'post', contentType: 'application/json',
-    payload: payload, muteHttpExceptions: true,
+    payload: JSON.stringify({ embeds: [{
+      title: isFirst ? '📦 모니터링 시작' : '🔔 통관 상태 변경',
+      color: color, fields: fields,
+    }]}),
+    muteHttpExceptions: true,
   });
-  Logger.log('Discord 응답: ' + resp.getResponseCode() + ' ' + resp.getContentText());
 }
 
 function sendKakao_(userId, text) {
