@@ -22,6 +22,7 @@ from ml.bear_leverage import bear_series, is_on
 from ml.crash_window import crash_hits, in_window
 
 H4 = pd.Timedelta(hours=4)
+HI = 4.0      # 평상시 롱 배율
 F1, STEP, HOLD = S.SCALE_IN_FIRST_FRAC, -S.SCALE_IN_TRIGGER_PCT / 100, S.HOLD_BARS
 
 
@@ -56,7 +57,7 @@ def longs(X, every=False):
             ts = g.index[i + 1]
             d = ts.floor("1D") - pd.Timedelta(days=1)
             r = X["r60"].asof(d)
-            lev = 2.0 if (is_on(X["B"], ts) or in_window(X["hits"], ts) or REG.mid_regime(float(r))) else 4.0
+            lev = 2.0 if (is_on(X["B"], ts) or in_window(X["hits"], ts) or REG.mid_regime(float(r))) else HI
             e1 = o[i + 1]; avg, t2, e2 = e1, None, None; liq = 100 / lev - 0.5
             ex, px, why = None, None, "open"; relock = None
             for b in range(i + 1, min(i + 1 + HOLD, n)):
@@ -126,7 +127,7 @@ def divs(X):
     return out
 
 
-def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0):
+def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False):
     """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
     w = dict(dict(long=.015, short=.40, div=.40), **(w or {}))
     idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1}
@@ -134,7 +135,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap
     by = {}
     for t in trades:
         if i0 <= t["t"] < i1: by.setdefault(t["t"], []).append(t)
-    for v in by.values(): v.sort(key=lambda t: (order[t["kind"]], t["j"]))
+    for v in by.values(): v.sort(key=lambda t: (order[t["kind"]], t["sig"] if deep and t["kind"] == "long" else t["j"]))
     d0 = 1.0; locked = {}; cash = 1.0; op = []; eqc, eql = [], []; peak = 1.0; halt = -1; got = []; lastpx = np.full(P["close"].shape[1], np.nan)
     fee = ROUND_TRIP / 100 / 2
 
@@ -170,7 +171,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap
             if any(p["tr"]["j"] == t["j"] for p in op): continue
             if t["kind"] == "long" and t["t"] <= locked.get(t["j"], -1): continue
             if t["kind"] == "short" and ns >= short_cap: continue
-            m = w[t["kind"]] * eq; full = m * t["lev"]
+            m = w[t["kind"]] * eq * t.get("mw", 1.0); full = m * t["lev"]
             if m <= 0 or sum(p["full"] for p in op) + full > max_gross * 4 * eq + 1e-12: continue
             if sum(p["m"] for p in op) + m > mcap * eq: continue
             legs = [(full * F1 if t["kind"] == "long" else full, t["e1"])]
