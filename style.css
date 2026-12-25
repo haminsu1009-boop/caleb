@@ -3555,3 +3555,27 @@ section[id], .estimate-section {
   .rail-gallery-item img { height: 220px; }
   .rail-gallery--single .rail-gallery-item img { height: 240px; }
 }
+
+/* 가이드·시황 글 */
+.article-body { max-width: 820px; word-break: keep-all; line-height: 1.85; color: var(--text); }
+.article-body h1 { font-size: 2rem; line-height: 1.35; font-weight: 800; color: var(--dark); margin: 8px 0 10px; }
+.article-body h2 { font-size: 1.35rem; font-weight: 800; color: var(--dark); margin: 48px 0 14px; }
+.article-body p { margin-bottom: 14px; }
+.article-body p a, .article-body li a { color: var(--primary); text-decoration: underline; }
+.article-body .article-meta, .article-body .article-note { font-size: 0.85rem; color: var(--text-light); }
+.article-body .article-meta { margin-bottom: 28px; }
+.article-body .article-lead { font-size: 1.08rem; }
+.article-body .article-links { margin-top: 40px; }
+.article-list { list-style: disc; padding-left: 20px; margin-bottom: 14px; }
+.article-list li { margin-bottom: 6px; }
+.article-example { background: var(--bg); border-radius: 10px; padding: 20px 24px; margin-bottom: 16px; }
+.article-example p, .article-example ul { margin: 8px 0 0; }
+.article-table { overflow-x: auto; margin-bottom: 16px; }
+.article-table table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.article-table th, .article-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.article-table th { background: var(--bg); font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) { .article-body h1 { font-size: 1.5rem; } }
+.article-body .process-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: none; padding: 0; margin: 0 0 18px; }
+.article-body .process-step { background: var(--bg); border-radius: 10px; padding: 20px 12px; min-width: 0; }
+.article-body .process-step::before, .article-body .process-step::after { content: none; display: none; }
+@media (max-width: 600px) { .article-body .process-steps { grid-template-columns: repeat(2, 1fr); } }
