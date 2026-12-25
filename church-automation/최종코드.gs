@@ -14,6 +14,8 @@
  *  · 새찬송가안내_이번주 · 새찬송가안내_다음3째주   새로운 찬송가 안내를 지금 바로 받아 보기
  *       (악보 PDF·음원·링크는 교회 홈페이지에서 번호로 자동으로 찾아 첨부)
  *  · 찬송가파일받기       HYMN_LOOKUP 번호의 악보 PDF·음원·링크를 메일로 받기
+ *  · 사회양식보내기       (자동) 매주 토요일 아침, 다음 날 성찬식 사회 양식(감리·지휘·반주·찬송·기도·말씀·광고)을 메일로
+ *  · 사회양식_이번주 · 사회양식_다음주   사회 양식을 지금 바로 받아 보기
  *  · 순서표보내기_다음분기 · 순서표보내기_이번분기   '주일 예배 순서표' 이미지 → 메일
  *       (자동: 2·5·8·11월 28일에 다음 분기 순서표)
  *  · 순서표보내기_다음2개월 · 순서표보내기_이번2개월   2개월 단위 '주일 예배 순서표' 이미지 → 메일
@@ -67,10 +69,12 @@ function 자동실행설치() {
   ScriptApp.newTrigger('두달순서표자동발송').timeBased().onMonthDay(28).atHour(9).create();
   ScriptApp.newTrigger('시트수정반영').forSpreadsheet(fileId_(SOURCE_URL)).onEdit().create();
   ScriptApp.newTrigger('새찬송가안내보내기').timeBased().everyDays(1).atHour(11).create();
+  ScriptApp.newTrigger('사회양식보내기').timeBased().onWeekDay(HOST_SEND_DAY).atHour(HOST_SEND_HOUR).create();
   console.log('예약 완료\n· 매주 월 9시: 이번주아젠다만들기\n· 매주 월 10시: 말씀안내보내기 (메일 + 카톡)\n· 매달 25일 9시: 반주표보내기'
     + '\n· 2·5·8·11월 28일 9시: 다음 분기 주일 예배 순서표'
     + '\n· 1·3·5·7·9·11월 28일 9시: 다음 2개월 주일 예배 순서표'
     + '\n· 감독단 시트 성찬식 탭 수정 → 그 주 아젠다 칸 바로 반영'
+    + '\n· 매주 토요일 ' + HOST_SEND_HOUR + '시: 다음 날 성찬식 사회 양식'
     + '\n· 매일 11시 확인: 매달 셋째 주일 ' + NEW_HYMN_SEND_DAYS_BEFORE + '일 전에 새로운 찬송가 안내');
 }
 
@@ -952,6 +956,112 @@ function newHymnFiles_(num) {
     out.blobs.push(f.getBlob().setName(f.getName()));
   });
   return out;
+}
+
+// ═══════════════ 성찬식 사회 양식 (매주 메일) ═══════════════
+
+const HOST_SEND_DAY = ScriptApp.WeekDay.SATURDAY;   // 사회 양식을 받을 요일 (토요일 아침이면 그 주 광고까지 아젠다 문서에 다 들어간 뒤)
+const HOST_SEND_HOUR = 9;                           // 몇 시에 받을지
+const HOST_FAST_TEXT = '오늘은 금식주입니다. 마음에서 우러난, 구세주와 그분의 가르침 그리고 회복에 대한 간증을 5분안에 짧게 전해주시면 감사하겠습니다.';
+const HOST_BLANK = '○○○';                          // 시트에 아직 없는 이름·찬송가 자리에 대신 적는 표시
+
+/** 매주 토요일 자동: 다음 날(주일) 성찬식 사회 양식을 메일로 */
+function 사회양식보내기(base) { sendHostScript_(upcomingSunday_(base instanceof Date ? base : new Date())); }
+
+/** 지금 바로: 이번 주일(일요일이면 오늘) / 그다음 주일의 사회 양식 */
+function 사회양식_이번주() { sendHostScript_(upcomingSunday_(new Date())); }
+function 사회양식_다음주() { sendHostScript_(plusDays_(upcomingSunday_(new Date()), 7)); }
+
+function sendHostScript_(sunday) {
+  const label = fmt_(sunday, 'M/d');
+  const m = getMeeting_(sunday);
+  if (!m) return report_(`[사회 양식] ${label} 줄을 찾지 못했습니다`, `감독단 시트의 '${SCHEDULE_TAB.replace('{년}', sunday.getFullYear())}' 탭에서 ${label} 주일 줄을 찾지 못했습니다. (초안 탭이면 이름에서 (초안)을 지워 주세요)`);
+  if (m.special) return report_(`[사회 양식] ${label} ${m.special} — 성찬식 없음`, `${label} 주일은 ${m.special} 주라서 성찬식 사회 양식을 만들지 않았습니다.`);
+  const text = buildHostScript_(m, agendaItems_(sunday));
+  const blanks = (text.match(new RegExp(HOST_BLANK, 'g')) || []).length;
+  report_(`[사회 양식] ${label} 성찬식${m.fast ? ' (금식주)' : ''}`,
+    (blanks ? `⚠ 시트에 아직 없어서 '${HOST_BLANK}'로 비워 둔 곳이 ${blanks}군데 있습니다. 감독단 시트를 채우거나 직접 고쳐 주세요.\n\n` : '')
+    + text);
+  if (kakaoReady_()) kakaoSend_(`📋 ${label} 성찬식 사회 양식을 메일로 보냈습니다.${m.fast ? ' (금식주)' : ''}`, 'https://mail.google.com', '메일 열기');
+}
+
+/** 아젠다 문서에서 그 주일 칸의 '광고' · '스테이크 행사' · '와드 행사' 아래 글머리 내용 (없으면 빈 목록) */
+function agendaItems_(sunday) {
+  const out = { '광고': [], '스테이크 행사': [], '와드 행사': [] };
+  try {
+    const body = DocumentApp.openById(fileId_(AGENDA_URL)).getBody();
+    const P = DocumentApp.ElementType.PARAGRAPH, LI = DocumentApp.ElementType.LIST_ITEM;
+    const kind = el => el.getType();
+    const text = el => (kind(el) === P ? el.asParagraph().getText() : kind(el) === LI ? el.asListItem().getText() : '').trim();
+    for (let i = 0; i < body.getNumChildren(); i++) {
+      if (!SECTION_RE.test(text(body.getChild(i))) || !text(body.getChild(i)).startsWith(fmt_(sunday, 'MM.dd'))) continue;
+      let label = '';
+      for (let j = i + 1; j < body.getNumChildren(); j++) {
+        const el = body.getChild(j), s = text(el);
+        if (SECTION_RE.test(s) || SEPARATOR_RE.test(s)) break;
+        if (kind(el) === P && AGENDA_SECTIONS.includes(s)) label = s;
+        else if (label && kind(el) === LI && s) out[label].push(s);
+      }
+      break;
+    }
+  } catch (e) { console.log('아젠다 문서에서 광고를 읽지 못했습니다: ' + e.message); }
+  return out;
+}
+
+/** 시트의 그 주 순서 + 아젠다의 광고로 사회 양식 글을 만듦 (notes = agendaItems_ 결과) */
+function buildHostScript_(m, notes) {
+  const or = v => v || HOST_BLANK;
+  const who = (raw, fallback) => or(person_(raw, fallback));
+  const hon = name => (!name || name === HOST_BLANK ? HOST_BLANK + '님께서' : /님$/.test(name) ? name + '께서' : name + '님께서');   // 이름 + 께서
+  const song = (title, josaA, josaB) => title ? `‘${title}’${josa_(title, josaA, josaB)}` : `‘${HOST_BLANK}’${josaB}`;
+  const bullets = list => list.map(s => '· ' + s).join('\n');
+  const first = notes['광고'], stake = notes['스테이크 행사'], ward = notes['와드 행사'];
+  const self = who(m.conducting).replace(/(형제|자매)님$/, '$1');                      // '하민수 형제님' → '하민수 형제 제가'
+  const date = fmt_(m.sunday, 'M월 d일');
+  const eventLine = (stake.length ? '스테이크 행사 및 ' : '') + '와드 행사';
+  const out = [];
+  const add = (...lines) => lines.forEach(l => out.push(l));
+
+  // ① 시작 · 광고 · 개회
+  add(`안녕하십니까, 녹번와드 회원 여러분.`,
+    `${date} 녹번와드 성찬식을 시작하도록 하겠습니다.`, '',
+    `오늘 감리는 ${who(m.presiding)},`,
+    `사회는 ${self} 제가 맡겠습니다.`,
+    `지휘는 ${who(m.chorister, '자매님')}, 반주는 ${who(m.organist, '자매님')} 봉사해주시겠습니다.`, '',
+    '⸻', '', '📢 광고사항', '',
+    first.length ? '광고사항 전해드립니다.\n' + bullets(first) : '광고사항 전해드립니다.', '',
+    '이제 개회찬송으로',
+    `찬송가 ${song(m.hymns.openingHymn, '을', '를')} 부르시겠습니다.`, '',
+    `이후 개회기도는 ${hon(who(m.openingPrayer))} 해주시겠습니다.`, '',
+    `그 다음으로 ${eventLine}를 진행하겠습니다.`);
+  if (stake.length) add('', '[스테이크 행사]', bullets(stake));
+  if (ward.length) add('', '[와드 행사]', bullets(ward));
+  add('', '( 여기까지 하고 착석 )', '');
+  if (stake.length) add('(스테이크 행사 후)');
+  add('(와드 행사 후)', '', '(자리에서 나와서)', '', '② 성찬식 및 말씀 순서', '',
+    '개회를 이끌어주신 분들께 감사드립니다.',
+    '이제 성찬식 순서로 들어가겠습니다.', '',
+    `성찬찬송으로 ${song(m.hymns.sacramentHymn, '을', '를')} 부르신 뒤,`,
+    '신권을 소유한 형제님들께서',
+    '성찬을 축복하고 전달해주시겠습니다.', '',
+    '(자리에 들어가서 앉기)', '');
+
+  if (m.fast) {                                                              // 금식주: 간증, 회중찬송·마지막 말씀 없음
+    add('(성찬이 끝난 후 나와서)', '', HOST_FAST_TEXT, '', '(말씀이 끝난 후)', '', '(자리에서 나와서)',
+      '추가 광고사항 전달 드립니다.', '', '', '③ 폐회', '');
+  } else {                                                                   // 보통 주: 말씀 → 회중찬송 → 마지막 말씀
+    const speakers = [m.talk5, m.talk10].filter(Boolean).map(s => who(s));
+    const last = m.lastSpeaker ? (/스테이크/.test(m.lastSpeaker) ? '스테이크에서 오신 분께서' : hon(who(m.lastSpeaker))) : hon(HOST_BLANK);
+    add(`그런 뒤에는 ${speakers.length ? hon(speakers.join(', ')) : hon(HOST_BLANK)} 말씀을 전해주시겠습니다.`, '',
+      '(말씀이 끝난 뒤)', '말씀을 전해주신 분들께 진심으로 감사드립니다.', '',
+      '③ 회중찬송 및 폐회', '',
+      `이제 회중찬송으로 ${song(m.hymns.restHymn, '을', '를')} 함께 부르신 후,`,
+      `${last} 말씀해주시겠습니다.`, '', '말씀이 끝난 후', '');
+  }
+  add(`폐회찬송으로 ${song(m.hymns.closingHymn, '을', '를')} 부르신 뒤,`,
+    `폐회기도는 ${hon(who(m.closingPrayer))} 해주심으로써 오늘의 성찬식을 마치겠습니다.`,
+    '(여기서 추가 안내해도 괜찮다)', '', '감사합니다.');
+  return out.join('\n');
 }
 
 // ═══════════════ 분기 '주일 예배 순서표' 이미지 ═══════════════
