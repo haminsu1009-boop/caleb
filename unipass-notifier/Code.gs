@@ -196,9 +196,11 @@ function doPost(e) {
     if (!message) return ContentService.createTextOutput('ok');
     var chatId = String(message.chat.id);
     var text = (message.text || '').trim();
+    // 텔레그램 chatId → UUID userId 역방향 조회 (웹앱과 동일 계정 사용)
+    var userId = PropertiesService.getScriptProperties().getProperty('TG_' + chatId) || chatId;
 
     if (text.startsWith('/start')) {
-      registerUser_(chatId);
+      if (userId === chatId) registerUser_(chatId); // 매핑 없으면 chatId로 등록
       sendTelegram_(chatId, '👋 유니패스 통관 알림 봇입니다.\n\n'
         + '/add BL번호 - BL 추가\n'
         + '/remove BL번호 - BL 삭제\n'
@@ -208,17 +210,17 @@ function doPost(e) {
         + '/clear - BL 전체 삭제');
     } else if (text.startsWith('/add ')) {
       var blNo = text.replace('/add ', '').trim().toUpperCase();
-      var r = addBL(chatId, blNo, CONFIG.DEFAULT_INTERVAL);
+      var r = addBL(userId, blNo, CONFIG.DEFAULT_INTERVAL);
       sendTelegram_(chatId, r.message);
     } else if (text.startsWith('/remove ')) {
       var blNo = text.replace('/remove ', '').trim().toUpperCase();
-      var r = removeBL(chatId, blNo);
+      var r = removeBL(userId, blNo);
       sendTelegram_(chatId, r.message);
     } else if (text === '/clear') {
-      var r = clearAllBL(chatId);
+      var r = clearAllBL(userId);
       sendTelegram_(chatId, r.message);
     } else if (text === '/list') {
-      var userData = getUserData_(chatId);
+      var userData = getUserData_(userId);
       var bls = userData.bls || [];
       if (bls.length === 0) {
         sendTelegram_(chatId, '등록된 BL이 없습니다.');
@@ -229,13 +231,13 @@ function doPost(e) {
         sendTelegram_(chatId, '📋 BL 목록:\n' + lines.join('\n'));
       }
     } else if (text === '/status') {
-      checkAndNotifyUser_(chatId, true);
+      checkAndNotifyUser_(userId, true);
     } else if (text.startsWith('/interval ')) {
       var parts = text.split(' ');
       if (parts.length >= 3) {
         var blNo = parts[1].toUpperCase();
         var min = parseInt(parts[2], 10);
-        var r = setBlInterval(chatId, blNo, min);
+        var r = setBlInterval(userId, blNo, min);
         sendTelegram_(chatId, r.message);
       }
     }
@@ -830,10 +832,24 @@ function linkKakaoToUser(existingUserId, code) {
   return { success: true, userId: userId, nickname: nickname };
 }
 
+function setupUserWithTelegram(userId, telegramChatId) {
+  userId = String(userId);
+  telegramChatId = String(telegramChatId);
+  var data = getUserData_(userId);
+  data.telegramChatId = telegramChatId;
+  saveUserData_(userId, data);
+  registerUser_(userId);
+  // 텔레그램 chatId → UUID userId 역방향 매핑 (봇 커맨드용)
+  PropertiesService.getScriptProperties().setProperty('TG_' + telegramChatId, userId);
+  ensureTrigger_();
+  return { success: true };
+}
+
 function setTelegramChatId(userId, telegramChatId) {
   userId = String(userId);
   var data = getUserData_(userId);
   data.telegramChatId = telegramChatId ? String(telegramChatId) : null;
+  if (telegramChatId) PropertiesService.getScriptProperties().setProperty('TG_' + telegramChatId, userId);
   saveUserData_(userId, data);
   return { success: true };
 }

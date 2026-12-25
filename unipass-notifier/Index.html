@@ -554,9 +554,11 @@ textarea { resize: none; height: 56px; }
 <script>
 var userId='',kakaoAuthUrl='',pollTimer=null,allBLs=[],activePopup=null;
 
+function genUUID(){return'U'+Math.random().toString(36).substr(2,9)+Date.now().toString(36);}
 function init(){
   userId=localStorage.getItem('userId')||'';
-  if(userId&&localStorage.getItem('invited')){document.getElementById('setupScreen').style.display='none';showMain();}
+  if(!userId){userId=genUUID();localStorage.setItem('userId',userId);}
+  if(localStorage.getItem('invited')){document.getElementById('setupScreen').style.display='none';showMain();}
   else{google.script.run.withSuccessHandler(function(u){kakaoAuthUrl=u;}).getKakaoOAuthUrl();}
   pollTimer=setInterval(function(){var c=localStorage.getItem('kakaoCode');if(c){localStorage.removeItem('kakaoCode');handleKakaoCode(c);}},500);
   document.addEventListener('click',function(e){if(activePopup&&!activePopup.contains(e.target)){activePopup.remove();activePopup=null;}});
@@ -581,11 +583,11 @@ function handleKakaoCode(code){
     google.script.run
       .withSuccessHandler(function(r){
         if(ld)ld.style.display='none';
-        if(r.success){userId=r.userId;localStorage.setItem('userId',userId);localStorage.setItem('invited','1');localStorage.setItem('kakaoNickname',r.nickname||'');document.getElementById('kakaoWelcome').textContent=(r.nickname?r.nickname+'님, ':'')+'카카오 연결 완료!';document.getElementById('loginView').style.display='none';document.getElementById('kakaoSuccess').style.display='block';}
+        if(r.success){localStorage.setItem('invited','1');localStorage.setItem('kakaoNickname',r.nickname||'');document.getElementById('kakaoWelcome').textContent=(r.nickname?r.nickname+'님, ':'')+'카카오 연결 완료!';document.getElementById('loginView').style.display='none';document.getElementById('kakaoSuccess').style.display='block';}
         else{showSetupError('카카오 연결 실패: '+(r.message||''));}
       })
       .withFailureHandler(function(e){if(ld)ld.style.display='none';showSetupError('오류: '+(e.message||e));})
-      .linkKakaoToUser('',code);
+      .linkKakaoToUser(userId,code);
   }else{
     google.script.run
       .withSuccessHandler(function(r){if(ld)ld.style.display='none';if(r.success){showToast('카카오 연결됨! ✅');loadUserInfo();}else{showToast('카카오 연결 실패: '+(r.message||''));}})
@@ -598,11 +600,10 @@ function setupWithTelegram(){
   var id=document.getElementById('setupChatId').value.trim();
   if(!id||isNaN(id)){showSetupError('올바른 Chat ID를 입력하세요.');return;}
   document.getElementById('setupLoading').style.display='block';
-  userId=id;
   google.script.run
-    .withSuccessHandler(function(){localStorage.setItem('userId',userId);localStorage.setItem('invited','1');document.getElementById('setupLoading').style.display='none';showMain();})
-    .withFailureHandler(function(){localStorage.setItem('userId',userId);localStorage.setItem('invited','1');document.getElementById('setupLoading').style.display='none';showMain();})
-    .setTelegramChatId(id,id);
+    .withSuccessHandler(function(){localStorage.setItem('invited','1');document.getElementById('setupLoading').style.display='none';showMain();})
+    .withFailureHandler(function(){localStorage.setItem('invited','1');document.getElementById('setupLoading').style.display='none';showMain();})
+    .setupUserWithTelegram(userId,id);
 }
 function proceedToMain(){showMain();}
 function showMain(){
