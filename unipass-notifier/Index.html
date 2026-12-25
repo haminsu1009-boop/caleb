@@ -500,6 +500,22 @@ textarea { resize: none; height: 56px; }
             <div class="hint" style="margin-bottom:6px;" id="telegramChatIdDisplay"></div>
             <button class="btn btn-outline btn-xs btn-full" onclick="unlinkTelegram()">연결 해제</button>
           </div>
+          <div class="sep"></div>
+          <div class="ch-row">
+            <span class="ch-name">🎮 디스코드</span>
+            <span id="discordStatus" class="status-dot dot-off">미연결</span>
+          </div>
+          <div id="discordSetupView">
+            <div class="hint" style="margin-bottom:6px;">채널 설정 → 연동 → 웹후크에서 URL 복사</div>
+            <div class="link-row">
+              <input type="text" id="discordWebhookInput" placeholder="https://discord.com/api/webhooks/...">
+              <button class="btn btn-blue btn-sm" onclick="linkDiscord()" style="padding:6px 10px;">연결</button>
+            </div>
+          </div>
+          <div id="discordLinkedView" style="display:none;">
+            <div class="hint" style="margin-bottom:6px;">웹훅 연결됨 ✅</div>
+            <button class="btn btn-outline btn-xs btn-full" onclick="unlinkDiscord()">연결 해제</button>
+          </div>
         </div>
       </div>
 
@@ -600,7 +616,7 @@ function loadUserInfo(){
   google.script.run
     .withSuccessHandler(function(info){
       if(info.banned){alert('사용이 중단된 계정입니다.');logout();return;}
-      allBLs=info.bls||[];renderBLList(allBLs);renderKakao(info.kakaoLinked);renderTelegram(info.telegramChatId);
+      allBLs=info.bls||[];renderBLList(allBLs);renderKakao(info.kakaoLinked);renderTelegram(info.telegramChatId);renderDiscord(info.discordWebhook);
     })
     .withFailureHandler(function(e){showToast('로드 실패: '+e.message);})
     .getUserInfo(userId);
@@ -615,6 +631,17 @@ function renderTelegram(chatId){
   if(chatId){b.textContent='연결됨';b.className='status-dot dot-on';d.textContent='Chat ID: '+chatId;sv.style.display='none';lv.style.display='block';}
   else{b.textContent='미연결';b.className='status-dot dot-off';sv.style.display='block';lv.style.display='none';}
 }
+function renderDiscord(webhookUrl){
+  var b=document.getElementById('discordStatus'),sv=document.getElementById('discordSetupView'),lv=document.getElementById('discordLinkedView');
+  if(webhookUrl){b.textContent='연결됨';b.className='status-dot dot-on';sv.style.display='none';lv.style.display='block';}
+  else{b.textContent='미연결';b.className='status-dot dot-off';sv.style.display='block';lv.style.display='none';}
+}
+function linkDiscord(){
+  var url=document.getElementById('discordWebhookInput').value.trim();
+  if(!url||url.indexOf('discord.com/api/webhooks')===-1){showToast('올바른 Discord 웹훅 URL을 입력하세요.');return;}
+  google.script.run.withSuccessHandler(function(){showToast('디스코드 연결됨! 🎮');document.getElementById('discordWebhookInput').value='';loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).setDiscordWebhook(userId,url);
+}
+function unlinkDiscord(){if(!confirm('디스코드 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('디스코드 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).unlinkDiscord(userId);}
 function renderBLList(bls){
   var ul=document.getElementById('blList'),cnt=document.getElementById('blCount');
   document.getElementById('selectAll').checked=false;

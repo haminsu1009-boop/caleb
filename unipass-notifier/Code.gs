@@ -347,6 +347,7 @@ function getUserInfo(chatId) {
     bls: data.bls || [],
     kakaoLinked: !!(data.kakaoToken),
     telegramChatId: data.telegramChatId || null,
+    discordWebhook: data.discordWebhook || null,
   };
 }
 
@@ -535,6 +536,7 @@ function checkBL_(chatId, blNo, forceNotify) {
     var telegramId = data.telegramChatId || (isNaN(String(chatId).replace('-','')) ? null : chatId);
     if (telegramId) { try { sendTelegram_(telegramId, msg); } catch(e) {} }
     if (data.kakaoToken) { try { sendKakao_(chatId, msg.replace(/<[^>]+>/g, '')); } catch(e) {} }
+    if (data.discordWebhook) { try { sendDiscord_(data.discordWebhook, blNo, latest ? latest.cargSttNm : null, terminal, terminalPhone, !prev && !forceNotify); } catch(e) {} }
   }
   props.setProperty(stateKey, JSON.stringify({ summaryLine: sl, terminalName: terminal || null, terminalPhone: terminalPhone || null }));
 }
@@ -679,6 +681,47 @@ function sendTelegram_(chatId, text) {
     payload: JSON.stringify({ chat_id: chatId, text: text, parse_mode: 'HTML' }),
     muteHttpExceptions: true,
   });
+}
+
+function sendDiscord_(webhookUrl, blNo, latestStatus, terminal, terminalPhone, isFirst) {
+  var color = 0x5865F2;
+  if (latestStatus) {
+    var s = latestStatus.toLowerCase();
+    if (s.indexOf('수리') !== -1 || s.indexOf('반출') !== -1) color = 0x23A55A;
+    else if (s.indexOf('검사') !== -1 || s.indexOf('보류') !== -1) color = 0xFEE75C;
+    else if (s.indexOf('반송') !== -1 || s.indexOf('취하') !== -1) color = 0xED4245;
+  }
+  var fields = [{ name: 'BL 번호', value: '`' + blNo + '`', inline: true }];
+  if (latestStatus) fields.push({ name: '상태', value: latestStatus, inline: true });
+  if (terminal) fields.push({ name: '터미널', value: terminal + (terminalPhone ? ' (' + terminalPhone + ')' : ''), inline: false });
+
+  var embed = {
+    title: isFirst ? '📦 BL 추적 시작' : '🔔 통관 상태 변경',
+    color: color,
+    fields: fields,
+    footer: { text: '유니패스 통관 알림 • ' + new Date().toLocaleString('ko-KR') },
+  };
+  UrlFetchApp.fetch(webhookUrl, {
+    method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ embeds: [embed] }),
+    muteHttpExceptions: true,
+  });
+}
+
+function setDiscordWebhook(userId, webhookUrl) {
+  userId = String(userId);
+  var data = getUserData_(userId);
+  data.discordWebhook = webhookUrl ? String(webhookUrl).trim() : null;
+  saveUserData_(userId, data);
+  return { success: true };
+}
+
+function unlinkDiscord(userId) {
+  userId = String(userId);
+  var data = getUserData_(userId);
+  data.discordWebhook = null;
+  saveUserData_(userId, data);
+  return { success: true };
 }
 
 // =====================================================================
