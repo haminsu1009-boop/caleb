@@ -67,6 +67,8 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 #header.scrolled .logo .logo-main, #header.scrolled .logo .logo-sub { color: #000 !important; }
 #header .gnb ul li a { color: #fff; transition: color var(--transition), background var(--transition); }
 #header.scrolled .gnb ul li a { color: var(--text); }
+#header .gnb > ul > li:hover > a { color: var(--primary); background: var(--white); }
+#header.scrolled .gnb > ul > li:hover > a { background: var(--bg); }
 #header .hamburger span { background: #fff; }
 #header.scrolled .hamburger span { background: var(--text); }
 #header .lang-toggle { background: transparent; border-color: rgba(255,255,255,0.6); color: #fff; }
@@ -3589,3 +3591,4 @@ section[id], .estimate-section {
 .post-list-title { font-weight: 600; word-break: keep-all; }
 .post-list-date { flex-shrink: 0; font-size: 0.85rem; color: var(--text-light); }
 @media (max-width: 600px) { .post-list a { flex-direction: column; align-items: flex-start; gap: 6px; } }
+.notice-page-title { font-size: 2rem; font-weight: 800; color: var(--dark); margin-bottom: 20px; }

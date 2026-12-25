@@ -1387,6 +1387,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news24':'[주간 시황] 부산발 해상운임 6주 만에 반등…화주가 확인할 점 <span class="new-badge">NEW</span>',
         'notice.tag.market':'시황','notice.tag.guide':'가이드',
         /* ── 홈 최근소식 미리보기 ── */
+        'nav.news':'물류 뉴스',
         'nav.market':'주간 시황',
         'nav.guide':'실무 가이드',
         'market.desc':'매주 해상운임 흐름과 화주가 확인할 점을 정리합니다.',
@@ -1805,6 +1806,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'notice.news24':'[Weekly Market] Busan Ocean Freight Rebounds After 6 Weeks: What Shippers Should Check (Korean) <span class="new-badge">NEW</span>',
         'notice.tag.market':'Market','notice.tag.guide':'Guide',
         /* ── Home Recent News Preview ── */
+        'nav.news':'Logistics News',
         'nav.market':'Weekly Market',
         'nav.guide':'Practical Guides',
         'market.desc':'Weekly ocean freight trends and what shippers should check.',
