@@ -7,7 +7,7 @@ var CONFIG = {
   TELEGRAM_BOT_TOKEN: '8901206831:AAF2cPkHwSVjaqFyNqvO-ke5B-ubXFLYveg',
   KAKAO_REST_API_KEY: '3785705a2781022b8a44c6475b0176a1',
   BL_YEAR: '2026',
-  DEFAULT_INTERVAL: 5,
+  DEFAULT_INTERVAL: 10,
 };
 
 var UNIPASS_URL = 'https://unipass.customs.go.kr:38010/ext/rest/cargCsclPrgsInfoQry/retrieveCargCsclPrgsInfo';
