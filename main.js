@@ -1017,6 +1017,29 @@ document.addEventListener('DOMContentLoaded', () => {
     updateArrows();
   })();
 
+  /* ── 물류 뉴스 검색 (notice.html) ── */
+  (function initNoticeSearch() {
+    const input = document.querySelector('.notice-search-input');
+    if (!input) return;
+    const rows = [...document.querySelectorAll('.notice-row:not(.notice-header)')];
+    const pager = document.querySelector('.pagination');
+    const search = () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      rows.forEach(row => {
+        const text = row.querySelector('.col-title').textContent.toLowerCase()
+          + ' ' + row.querySelector('.col-category').textContent.toLowerCase();
+        const hit = words.every(w => text.includes(w));
+        row.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      document.getElementById('noticeEmpty').hidden = shown > 0;
+      pager.style.display = words.length ? 'none' : '';
+    };
+    input.addEventListener('input', search);
+    document.querySelector('.notice-search-btn').addEventListener('click', search);
+  })();
+
   /* ── 서비스 상세 탭 (services.html) ── */
   (function initSvcTabs() {
     const tabs = document.querySelectorAll('.svc-tab');
@@ -1362,7 +1385,8 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── 공지사항 ── */
         'notice.col.num':'번호','notice.col.title':'제목','notice.col.category':'구분','notice.col.date':'등록일','notice.col.views':'조회',
         'notice.tag.notice':'공지','notice.tag.general':'일반','notice.pagination.prev':'이전','notice.pagination.next':'다음',
-        'notice.total':'총 <strong>22</strong>건의 게시물이 있습니다.',
+        'notice.search.placeholder':'검색어를 입력하세요','notice.search.empty':'검색 결과가 없습니다. 다른 단어로 검색해 보세요.',
+        'notice.total':'총 <strong>24</strong>건의 게시물이 있습니다.',
         'notice.news1':'해상 컨테이너 운임 2주 연속 하락…성수기 종료로 수요 둔화',
         'notice.news2':'한·아프리카, 물류·에너지 인프라 협력 확대 논의',
         'notice.news3':'EU, 11월 1일부터 소액물품 통관 수수료 신설 예정…수출기업 영향 주시 필요',
@@ -1394,6 +1418,10 @@ document.addEventListener('DOMContentLoaded', () => {
         'guide.desc':'수출입 절차, 비용, 서류를 실무 순서대로 설명합니다.',
         'market.20261222':'부산발 해상운임 6주 만에 반등…화주가 확인할 점',
         'guide.lcl':'LCL 수입 절차와 비용 총정리',
+        'guide.dg':'위험물 해상운송 서류와 절차',
+        'notice.news25':'[실무 가이드] 위험물 해상운송 서류와 절차 <span class="new-badge">NEW</span>',
+        'guide.air':'항공운송 운임 계산법과 비용 줄이는 방법',
+        'notice.news26':'[실무 가이드] 항공운송 운임 계산법과 비용 줄이는 방법 <span class="new-badge">NEW</span>',
         'home.news.title':'최근 물류 동향','home.news.more':'더 많은 소식 보기',
         'home.news.item1':'[주간 시황] 부산발 해상운임 6주 만에 반등…화주가 확인할 점<span class="news-new">NEW</span>',
         'home.news.item2':'[수입 가이드] LCL 수입 절차와 비용 총정리',
@@ -1781,7 +1809,8 @@ document.addEventListener('DOMContentLoaded', () => {
         /* ── Notice ── */
         'notice.col.num':'No.','notice.col.title':'Title','notice.col.category':'Category','notice.col.date':'Date','notice.col.views':'Views',
         'notice.tag.notice':'Notice','notice.tag.general':'General','notice.pagination.prev':'Prev','notice.pagination.next':'Next',
-        'notice.total':'Total <strong>22</strong> posts',
+        'notice.search.placeholder':'Search posts','notice.search.empty':'No results. Try another word.',
+        'notice.total':'Total <strong>24</strong> posts',
         'notice.news1':'Container Freight Rates Fall for Second Straight Week as Peak Season Ends',
         'notice.news2':'Korea and Africa Discuss Expanding Logistics and Energy Infrastructure Cooperation',
         'notice.news3':'EU to Introduce New Customs Handling Fee for Low-Value Shipments from November 1',
@@ -1813,6 +1842,10 @@ document.addEventListener('DOMContentLoaded', () => {
         'guide.desc':'Import and export procedures, costs and documents explained step by step.',
         'market.20261222':'Busan Ocean Freight Rebounds After 6 Weeks: What Shippers Should Check (Korean)',
         'guide.lcl':'LCL Import Process and Costs Explained (Korean)',
+        'guide.dg':'Dangerous Goods by Sea: Documents and Procedure (Korean)',
+        'notice.news25':'[Practical Guide] Dangerous Goods by Sea: Documents and Procedure (Korean) <span class="new-badge">NEW</span>',
+        'guide.air':'How Air Freight Charges Are Calculated and How to Save (Korean)',
+        'notice.news26':'[Practical Guide] How Air Freight Charges Are Calculated and How to Save (Korean) <span class="new-badge">NEW</span>',
         'home.news.title':'Recent Logistics Trends','home.news.more':'See More News',
         'home.news.item1':'[Weekly Market] Busan Ocean Freight Rebounds After 6 Weeks: What Shippers Should Check (Korean)<span class="news-new">NEW</span>',
         'home.news.item2':'[Import Guide] LCL Import Process and Costs Explained (Korean)',

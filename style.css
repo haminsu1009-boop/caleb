@@ -819,33 +819,30 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 
 /* Addon services grid */
 .addon-services { margin-bottom: 60px; }
-.addon-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
-}
+.addon-services .section-sub { margin-bottom: 24px; }
+.addon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .addon-card {
-  background: var(--white); border: 1px solid var(--border); border-radius: 12px;
-  padding: 24px 20px; text-align: center; transition: box-shadow 0.2s, transform 0.2s;
+  display: flex; align-items: center; gap: 16px; padding: 16px 18px;
+  background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+  transition: border-color 0.2s, background 0.2s;
 }
-.addon-card:hover { box-shadow: var(--shadow); transform: translateY(-3px); }
+.addon-card:hover { border-color: var(--primary); background: var(--bg); }
 .addon-icon {
-  width: 56px; height: 56px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center;
-  background: var(--bg); border-radius: 12px;
+  width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); color: var(--primary); border-radius: 10px;
 }
-.addon-icon img, .addon-icon svg { width: 32px; height: 32px; }
-.addon-card h4 { font-size: 0.9rem; font-weight: 700; color: var(--dark); margin-bottom: 8px; }
-.addon-card p { font-size: 0.8rem; color: var(--text-light); line-height: 1.6; margin-bottom: 12px; }
-.addon-card a { font-size: 0.82rem; color: var(--primary); font-weight: 700; }
-.addon-card a:hover { color: var(--accent); }
+.addon-icon svg { width: 24px; height: 24px; }
+.addon-card h4 { font-size: 0.95rem; font-weight: 700; color: var(--dark); margin-bottom: 2px; }
+.addon-card p { font-size: 0.85rem; color: var(--text-light); line-height: 1.5; word-break: keep-all; }
 
 /* Responsive overrides for services pages */
 @media (max-width: 900px) {
   .svc-overview-inner { grid-template-columns: 1fr; gap: 36px; }
   .svc-detail-row { grid-template-columns: 1fr; gap: 24px; }
-  .addon-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 600px) {
   .svc-overview-grid { grid-template-columns: 1fr; }
-  .addon-grid { grid-template-columns: 1fr 1fr; }
+  .addon-grid { grid-template-columns: 1fr; }
   .svc-tab { min-width: 92px; font-size: 0.82rem; padding: 12px 6px; }
 }
 
@@ -3592,3 +3589,5 @@ section[id], .estimate-section {
 .post-list-date { flex-shrink: 0; font-size: 0.85rem; color: var(--text-light); }
 @media (max-width: 600px) { .post-list a { flex-direction: column; align-items: flex-start; gap: 6px; } }
 .notice-page-title { font-size: 2rem; font-weight: 800; color: var(--dark); margin-bottom: 20px; }
+.notice-empty { text-align: center; padding: 48px 16px; color: var(--text-light); }
+.guide-link { text-align: center; margin-bottom: 24px; }
