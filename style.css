@@ -3591,3 +3591,6 @@ section[id], .estimate-section {
 .notice-page-title { font-size: 2rem; font-weight: 800; color: var(--dark); margin-bottom: 20px; }
 .notice-empty { text-align: center; padding: 48px 16px; color: var(--text-light); }
 .guide-link { text-align: center; margin-bottom: 24px; }
+.article-table th[scope="row"] { width: 140px; }
+.article-body td a { color: var(--primary); }
+@media (max-width: 600px) { .article-table th[scope="row"] { width: 96px; white-space: normal; } }

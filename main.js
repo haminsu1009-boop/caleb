@@ -1064,7 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'nav.company':'회사소개','nav.services':'사업영역','nav.network':'글로벌 네트워크',
         'nav.notice':'공지사항','nav.support':'고객센터','nav.estimate':'빠른견적문의','nav.consult':'상담 문의',
         /* ── 드롭다운/모바일메뉴/푸터 하위 메뉴 항목 ── */
-        'nav.ceo':'대표 인사말','nav.history':'연혁','nav.directions':'오시는길',
+        'nav.overview':'회사개요','nav.ceo':'대표 인사말','nav.history':'연혁','nav.directions':'오시는길',
         'nav.sea':'해상운송','nav.sea.fcl':'해상 FCL','nav.sea.lcl':'해상 LCL','nav.seaair':'해상운송 / 항공운송',
         'nav.air':'항공운송','nav.air.general':'일반 항공화물','nav.air.urgent':'긴급·특수화물',
         'nav.land':'육상운송','nav.land.domestic':'전국 배송','nav.land.container':'컨테이너 내륙',
@@ -1455,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'nav.company':'About Us','nav.services':'Services','nav.network':'Global Network',
         'nav.notice':'Notice','nav.support':'Customer Support','nav.estimate':'Quick Inquiry','nav.consult':'Contact Us',
         /* ── Dropdown / mobile menu / footer sub items ── */
-        'nav.ceo':'CEO Message','nav.history':'History','nav.directions':'Directions',
+        'nav.overview':'Company Overview','nav.ceo':'CEO Message','nav.history':'History','nav.directions':'Directions',
         'nav.sea':'Ocean Freight','nav.sea.fcl':'Sea FCL','nav.sea.lcl':'Sea LCL','nav.seaair':'Ocean / Air Freight',
         'nav.air':'Air Freight','nav.air.general':'General Air Cargo','nav.air.urgent':'Urgent & Special Cargo',
         'nav.land':'Land Transport','nav.land.domestic':'Nationwide Delivery','nav.land.container':'Inland Container',
