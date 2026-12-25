@@ -846,3 +846,30 @@ function unlinkKakao(chatId) {
   saveUserData_(chatId, data);
   return { success: true };
 }
+
+// =====================================================================
+// 디스코드 디버그 / 테스트 (GAS 에디터에서 직접 실행)
+// =====================================================================
+function debugDiscord() {
+  var users = getAllUsers_();
+  if (!users.length) { Logger.log('등록된 유저 없음'); return; }
+  users.forEach(function(uid) {
+    var d = getUserData_(uid);
+    Logger.log(uid + ' → discord webhook: ' + (d.discordWebhook || '없음'));
+  });
+}
+
+function testDiscordNow() {
+  // 웹앱에서 디스코드 연결한 뒤 이 함수 실행하면 테스트 메시지 발송
+  var users = getAllUsers_();
+  var sent = 0;
+  users.forEach(function(uid) {
+    var d = getUserData_(uid);
+    if (d.discordWebhook) {
+      sendDiscord_(d.discordWebhook, 'TEST-BL-001', '수입신고수리', '인천공항세관', null, false);
+      Logger.log(uid + ' → 발송 완료');
+      sent++;
+    }
+  });
+  if (!sent) Logger.log('웹훅 URL 없음 — 웹앱 사이드바에서 디스코드 연결 먼저 하세요');
+}
