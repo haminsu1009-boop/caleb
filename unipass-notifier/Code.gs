@@ -575,23 +575,25 @@ function sendTelegram_(chatId, text) {
 function sendDiscord_(webhookUrl, blNo, latestStatus, terminal, terminalPhone, isFirst) {
   var color = 0x5865F2;
   if (latestStatus) {
-    var s = latestStatus;
+    var s = String(latestStatus);
     if (s.indexOf('수리') !== -1 || s.indexOf('반출') !== -1) color = 0x23A55A;
     else if (s.indexOf('검사') !== -1 || s.indexOf('보류') !== -1) color = 0xFEE75C;
     else if (s.indexOf('반송') !== -1 || s.indexOf('취하') !== -1) color = 0xED4245;
   }
   var fields = [{ name: 'BL 번호', value: '`' + blNo + '`', inline: true }];
-  if (latestStatus) fields.push({ name: '상태', value: latestStatus, inline: true });
-  if (terminal) fields.push({ name: '터미널', value: terminal + (terminalPhone ? ' (' + terminalPhone + ')' : ''), inline: false });
-  UrlFetchApp.fetch(webhookUrl, {
+  if (latestStatus) fields.push({ name: '상태', value: String(latestStatus), inline: true });
+  if (terminal) fields.push({ name: '터미널', value: String(terminal) + (terminalPhone ? ' (' + String(terminalPhone) + ')' : ''), inline: false });
+  var payload = JSON.stringify({ embeds: [{
+    title: isFirst ? '📦 BL 추적 시작' : '🔔 통관 상태 변경',
+    color: color, fields: fields,
+    footer: { text: '유니패스 통관 알림 • ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') },
+  }]});
+  Logger.log('Discord 발송 시도: ' + blNo + ' → ' + webhookUrl.substring(0, 50) + '...');
+  var resp = UrlFetchApp.fetch(webhookUrl, {
     method: 'post', contentType: 'application/json',
-    payload: JSON.stringify({ embeds: [{
-      title: isFirst ? '📦 BL 추적 시작' : '🔔 통관 상태 변경',
-      color: color, fields: fields,
-      footer: { text: '유니패스 통관 알림 • ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') },
-    }]}),
-    muteHttpExceptions: true,
+    payload: payload, muteHttpExceptions: true,
   });
+  Logger.log('Discord 응답: ' + resp.getResponseCode() + ' ' + resp.getContentText());
 }
 
 function sendKakao_(userId, text) {
