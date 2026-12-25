@@ -1222,7 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'hist.year2.li3':'글로벌 파트너 40개국 120개사 돌파',
         'hist.year1.title':'지속 성장 — 글로벌 물류 전문기업으로 도약','hist.year1.badge':'2025 ~ 현재',
         'hist.year1.li1':'글로벌 물류 전문기업으로의 지속적 도약 추진',
-        'hist.year1.li3':'친환경 그린 물류 솔루션 개발 착수','hist.year1.li4':'신규 해외 파트너십 확대 (동남아, 중동 중심)',
+        'hist.year1.li4':'신규 해외 파트너십 확대 (동남아, 중동 중심)',
         'hist.cta.title':'태인의 16년 전문성을 경험해보세요','hist.cta.desc':'축적된 노하우와 글로벌 네트워크로 최적의 물류 솔루션을 제공합니다.',
         'hist.cta.btn1':'견적 문의하기','hist.cta.btn2':'경영이념 보기',
         /* ── 오시는길 ── */
@@ -1255,7 +1255,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.land.li1':'전국 배송망','svc.land.li2':'일반 · 대형 · 냉동냉장 · 위험물','svc.land.li3':'항만 · 공항 ↔ 공장 · 물류센터','svc.land.li4':'컨테이너 내륙운송(ICD 연계)',
         'svc.tag.land':'육상운송','svc.addon.title':'부가서비스','svc.addon.sub':'통관, 배달, 보험 등 국제 운송에 필요한 서비스를 함께 지원합니다.',
         'svc.addon1.title':'수출통관 서비스','svc.addon1.desc':'수출입 통관 서류 작성 및 세관 신고 대행',
-        'svc.addon2.title':'낙화 서비스','svc.addon2.desc':'화물 도착 후 수입 통관 및 배달까지 일괄 처리',
+        'svc.addon2.title':'수입통관·배송 서비스','svc.addon2.desc':'화물 도착 후 수입 통관 및 배달까지 일괄 처리',
         
         'svc.addon4.title':'도착지 배달 서비스','svc.addon4.desc':'현지 파트너를 통한 최종 목적지까지 Door-to-Door',
         
@@ -1613,7 +1613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'hist.year2.li3':'Surpassed 40 countries and 120 global partners',
         'hist.year1.title':'Continued Growth — Leap to Global Logistics Specialist','hist.year1.badge':'2025 ~ Present',
         'hist.year1.li1':'Continuing pursuit of growth as a global logistics specialist',
-        'hist.year1.li3':'Started developing eco-friendly green logistics solutions','hist.year1.li4':'Expanded new overseas partnerships (focused on Southeast Asia & Middle East)',
+        'hist.year1.li4':'Expanded new overseas partnerships (focused on Southeast Asia & Middle East)',
         'hist.cta.title':"Experience Taein's 16 Years of Expertise",'hist.cta.desc':'We provide optimal logistics solutions backed by accumulated know-how and a global network.',
         'hist.cta.btn1':'Request a Quote','hist.cta.btn2':'View Philosophy',
         /* ── Directions ── */
@@ -1672,7 +1672,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'svc.tag.land':'Land Transport',
         'svc.addon.title':'Value-Added Services','svc.addon.sub':'Customs clearance, delivery and insurance to support your international shipments.',
         'svc.addon1.title':'Export Customs Clearance','svc.addon1.desc':'Customs document preparation and customs declaration for export/import',
-        'svc.addon2.title':'Import Delivery Service','svc.addon2.desc':'All-in-one import customs clearance and delivery after cargo arrival',
+        'svc.addon2.title':'Import Customs & Delivery','svc.addon2.desc':'All-in-one import customs clearance and delivery after cargo arrival',
         
         'svc.addon4.title':'Destination Delivery','svc.addon4.desc':'Door-to-Door to final destination via local partners',
         
