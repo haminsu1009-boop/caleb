@@ -77,6 +77,28 @@ function 코드발급() {
   Logger.log('발급 완료');
 }
 
+function 디스코드디버그() {
+  var users = getAllUsers_();
+  Logger.log('전체 유저: ' + users.length + '명');
+  users.forEach(function(uid) {
+    var d = getUserData_(uid);
+    Logger.log('userId: ' + uid);
+    Logger.log('  discordWebhook: ' + (d.discordWebhook || '없음'));
+    Logger.log('  telegramChatId: ' + (d.telegramChatId || '없음'));
+    Logger.log('  kakaoToken: ' + (d.kakaoToken ? 'O' : 'X'));
+    Logger.log('  BL수: ' + (d.bls||[]).length);
+    if (d.discordWebhook) {
+      var resp = UrlFetchApp.fetch(d.discordWebhook, {
+        method: 'post', contentType: 'application/json',
+        payload: JSON.stringify({ content: '🔧 디버그 테스트 — ' + new Date().toLocaleString('ko-KR') }),
+        muteHttpExceptions: true
+      });
+      Logger.log('  Discord 응답코드: ' + resp.getResponseCode());
+      Logger.log('  Discord 응답: ' + resp.getContentText());
+    }
+  });
+}
+
 function 유저목록() {
   var users = getAllUsers_();
   users.forEach(function(uid) {
