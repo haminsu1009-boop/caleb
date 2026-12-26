@@ -428,19 +428,18 @@ textarea { resize: none; height: 56px; }
 
   <div class="cols">
     <div class="left-col">
-      <!-- Add BL -->
+      <!-- Add BL tabs -->
       <div class="card" style="flex-shrink:0;">
-        <div class="card-head"><span class="card-label">BL 추가</span></div>
-        <div class="card-body">
+        <div class="card-head" style="padding-bottom:0;">
+          <div style="display:flex;gap:0;border-bottom:2px solid #d1d5db;width:100%;">
+            <button id="tabText" onclick="switchAddTab('text')" style="flex:1;padding:8px;border:none;background:none;font-size:13px;font-weight:600;color:#2563eb;border-bottom:2px solid #2563eb;margin-bottom:-2px;cursor:pointer;">✏️ 직접 입력</button>
+            <button id="tabOcr" onclick="switchAddTab('ocr')" style="flex:1;padding:8px;border:none;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;">📷 이미지 인식</button>
+          </div>
+        </div>
+        <!-- 직접 입력 탭 -->
+        <div id="panelText" class="card-body">
           <label class="fl">BL 번호 — 여러 개는 쉼표 또는 줄바꿈으로 구분</label>
           <textarea id="blInput" placeholder="PSHAINC1AV757&#10;ABCD1234, XYZ5678"></textarea>
-          <div class="add-row" style="margin-bottom:6px;">
-            <label class="btn" style="cursor:pointer;background:#6b7280;color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;flex:0 0 auto;">
-              📷 사진으로 추가
-              <input type="file" id="ocrInput" accept="image/*" style="display:none;" onchange="ocrAddBL(this)">
-            </label>
-            <span id="ocrStatus" style="font-size:12px;color:#6b7280;align-self:center;"></span>
-          </div>
           <div class="add-row">
             <select id="defaultInterval">
               <option value="1">1분마다</option>
@@ -449,6 +448,35 @@ textarea { resize: none; height: 56px; }
               <option value="30">30분마다</option>
             </select>
             <button class="btn btn-blue" style="flex:1;" onclick="addBLs()">추가</button>
+          </div>
+        </div>
+        <!-- 이미지 인식 탭 -->
+        <div id="panelOcr" class="card-body" style="display:none;">
+          <div id="ocrDrop" onclick="document.getElementById('ocrInput').click()" style="border:2px dashed #93c5fd;border-radius:10px;padding:28px 12px;text-align:center;cursor:pointer;background:#f0f9ff;color:#3b82f6;font-size:13px;transition:background .2s;"
+            ondragover="event.preventDefault();this.style.background='#dbeafe';"
+            ondragleave="this.style.background='#f0f9ff';"
+            ondrop="event.preventDefault();this.style.background='#f0f9ff';ocrAddBL({files:event.dataTransfer.files});">
+            <div style="font-size:36px;margin-bottom:8px;">📋</div>
+            <b>이미지를 여기에 붙여넣기 (Ctrl+V)</b><br>
+            <span style="color:#6b7280;">또는 클릭해서 파일 선택 / 드래그&드롭</span>
+            <input type="file" id="ocrInput" accept="image/*" style="display:none;" onchange="ocrAddBL(this)">
+          </div>
+          <div id="ocrPreviewBox" style="display:none;margin-top:10px;">
+            <img id="ocrPreview" style="max-width:100%;border-radius:8px;border:1px solid #e5e7eb;">
+          </div>
+          <div id="ocrStatus" style="font-size:13px;color:#6b7280;margin-top:8px;min-height:20px;"></div>
+          <div id="ocrResults" style="display:none;margin-top:8px;">
+            <label class="fl">인식된 BL번호</label>
+            <div id="ocrResultList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+            <div class="add-row">
+              <select id="ocrInterval">
+                <option value="1">1분마다</option>
+                <option value="5">5분마다</option>
+                <option value="10" selected>10분마다</option>
+                <option value="30">30분마다</option>
+              </select>
+              <button class="btn btn-blue" style="flex:1;" onclick="addOcrBLs()">선택 항목 추가</button>
+            </div>
           </div>
         </div>
       </div>
@@ -693,22 +721,46 @@ function linkTelegram(){
 }
 function unlinkTelegram(){if(!confirm('텔레그램 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('텔레그램 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).setTelegramChatId(userId,'');}
 function unlinkKakao(){if(!confirm('카카오 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('카카오 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).unlinkKakao(userId);}
+function switchAddTab(tab){
+  var isOcr=tab==='ocr';
+  document.getElementById('panelText').style.display=isOcr?'none':'';
+  document.getElementById('panelOcr').style.display=isOcr?'':'none';
+  document.getElementById('tabText').style.color=isOcr?'#6b7280':'#2563eb';
+  document.getElementById('tabText').style.borderBottom=isOcr?'2px solid transparent':'2px solid #2563eb';
+  document.getElementById('tabOcr').style.color=isOcr?'#2563eb':'#6b7280';
+  document.getElementById('tabOcr').style.borderBottom=isOcr?'2px solid #2563eb':'2px solid transparent';
+}
 function runOCR(blob){
+  if(!blob)return;
   var status=document.getElementById('ocrStatus');
-  status.textContent='🔍 이미지 분석 중...';
+  var preview=document.getElementById('ocrPreview');
+  var previewBox=document.getElementById('ocrPreviewBox');
+  status.textContent='🔍 이미지 분석 중... (10~20초 소요)';
+  document.getElementById('ocrResults').style.display='none';
   var reader=new FileReader();
   reader.onload=function(e){
+    preview.src=e.target.result;
+    previewBox.style.display='';
     var base64=e.target.result.split(',')[1];
     var mime=blob.type||'image/jpeg';
     google.script.run
       .withSuccessHandler(function(r){
         if(!r.success||r.blNos.length===0){
-          status.textContent='❌ BL번호를 찾지 못했습니다.';
+          status.textContent='❌ BL번호를 찾지 못했습니다. 이미지를 다시 확인해주세요.';
           return;
         }
-        status.textContent='✅ '+r.blNos.length+'개 인식: '+r.blNos.join(', ');
-        var cur=document.getElementById('blInput').value.trim();
-        document.getElementById('blInput').value=(cur?cur+'\n':'')+r.blNos.join('\n');
+        status.textContent='✅ '+r.blNos.length+'개 인식됨';
+        var list=document.getElementById('ocrResultList');
+        list.innerHTML='';
+        r.blNos.forEach(function(bl){
+          var chip=document.createElement('label');
+          chip.style.cssText='display:flex;align-items:center;gap:4px;background:#dbeafe;border:1px solid #93c5fd;border-radius:6px;padding:4px 8px;font-size:13px;cursor:pointer;';
+          var cb=document.createElement('input');cb.type='checkbox';cb.value=bl;cb.checked=true;
+          chip.appendChild(cb);
+          chip.appendChild(document.createTextNode(bl));
+          list.appendChild(chip);
+        });
+        document.getElementById('ocrResults').style.display='';
       })
       .withFailureHandler(function(e){status.textContent='❌ 오류: '+e.message;})
       .extractBLFromImage(base64,mime);
@@ -716,10 +768,27 @@ function runOCR(blob){
   reader.readAsDataURL(blob);
 }
 function ocrAddBL(input){
-  var file=input.files[0];
+  var file=input&&input.files&&input.files[0];
   if(!file)return;
-  input.value='';
+  if(input.value!==undefined)input.value='';
+  switchAddTab('ocr');
   runOCR(file);
+}
+function addOcrBLs(){
+  var checked=document.querySelectorAll('#ocrResultList input:checked');
+  if(checked.length===0){showToast('추가할 BL을 선택하세요.');return;}
+  var interval=parseInt(document.getElementById('ocrInterval').value,10);
+  var bls=[].map.call(checked,function(cb){return cb.value;});
+  var msgs=[],i=0;
+  function next(){
+    if(i>=bls.length){loadUserInfo();showToast(msgs.join('\n'));document.getElementById('ocrResults').style.display='none';return;}
+    showToast('추가 중... ('+(i+1)+'/'+bls.length+')');
+    google.script.run
+      .withSuccessHandler(function(r){msgs.push(r.message);i++;next();})
+      .withFailureHandler(function(e){msgs.push('오류: '+e.message);i++;next();})
+      .addBL(userId,bls[i],interval);
+  }
+  next();
 }
 // Ctrl+V 이미지 붙여넣기
 document.addEventListener('paste',function(e){
@@ -728,8 +797,8 @@ document.addEventListener('paste',function(e){
   for(var i=0;i<items.length;i++){
     if(items[i].type.indexOf('image')!==-1){
       e.preventDefault();
-      var blob=items[i].getAsFile();
-      runOCR(blob);
+      switchAddTab('ocr');
+      runOCR(items[i].getAsFile());
       return;
     }
   }
