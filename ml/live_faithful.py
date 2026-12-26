@@ -131,7 +131,7 @@ def divs(X):
     return out
 
 
-def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False):
+def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False, rate=0.0, halts=None):
     """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
     w = dict(dict(long=.015, short=.40, div=.40, idle=0), **(w or {}))
     idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1, "idle": 2}
@@ -156,6 +156,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
 
     for b in range(i0, i1):
         if dep and b > i0 and idx[b].day == 1 and idx[b].hour == 0: cash += dep; d0 += dep   # 매달 1일 입금(시작 자본 대비)
+        if rate and idx[b].hour == 0: cash += max(cash - sum(p["m"] for p in op), 0) * rate / 365       # 증거금으로 안 쓰는 돈의 이자
         o, h, l, c = P["open"][b], P["high"][b], P["low"][b], P["close"][b]
         keep = []
         for p in op:
@@ -168,7 +169,9 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
         eq = cash + sum(val(p, ref[p["tr"]["j"]]) for p in op)
         judge = eq if mtm_cb else cash
         peak = max(peak, judge)
-        if b >= halt and 1 - judge / peak >= cb: halt = b + cool * 6; peak = judge
+        if b >= halt and 1 - judge / peak >= cb:
+            halt = b + cool * 6; peak = judge
+            if halts is not None: halts.append(b)
         if idx[b].hour == 0: d0 = eq
         ns = 0; ok = b >= halt and not (dloss and 1 - eq / d0 >= dloss)
         for t in by.get(b, []) if ok else []:
