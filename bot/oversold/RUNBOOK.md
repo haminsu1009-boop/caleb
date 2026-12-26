@@ -214,6 +214,11 @@ python -m bot.oversold.executor --live --close-all
 
 ---
 
+## 실거래가 백테스트대로 돌고 있나
+
+`.venv/bin/python -m bot.oversold.compare_live` — 최근 30일 롱 체결을 백테스트와 비교해 화면과 텔레그램에 보낸다.
+읽기만 하고 주문은 내지 않는다. `--since 2026-12-01` 로 시작일, `--dry` 로 화면에만.
+
 ## 문제가 생기면
 
 | 증상 | 원인 / 조치 |

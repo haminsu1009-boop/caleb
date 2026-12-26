@@ -24,6 +24,7 @@ from ml.crash_window import crash_hits, in_window
 
 H4 = pd.Timedelta(hours=4)
 HI = 4.0      # 평상시 롱 배율
+TOUCH = False # True = 2차 매수를 실거래처럼 -5%에 닿는 순간(그 봉 안에서) 산다. False = 봉 마감 확인 뒤 다음 시가
 F1, STEP, HOLD = S.SCALE_IN_FIRST_FRAC, -S.SCALE_IN_TRIGGER_PCT / 100, S.HOLD_BARS
 
 
@@ -73,6 +74,8 @@ def longs(X, every=False):
                     last = b; break
                 if relock and l[b] <= avg * (1 + S.STOP_PCT / 100):
                     last = b; break
+                if TOUCH and t2 is None and relock is None and l[b] <= e1 * (1 - STEP):
+                    t2, e2 = b, min(o[b], e1 * (1 - STEP)); avg = F1 * e1 + (1 - F1) * e2
                 if t2 is None and relock is None and c[b] <= e1 * (1 - STEP) and b + 1 < min(i + 1 + HOLD, n):
                     t2, e2 = b + 1, o[b + 1]; avg = F1 * e1 + (1 - F1) * e2
             else:
@@ -130,8 +133,8 @@ def divs(X):
 
 def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False):
     """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
-    w = dict(dict(long=.015, short=.40, div=.40), **(w or {}))
-    idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1}
+    w = dict(dict(long=.015, short=.40, div=.40, idle=0), **(w or {}))
+    idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1, "idle": 2}
     i0 = 0 if start is None else idx.searchsorted(pd.Timestamp(start)); i1 = len(idx) if end is None else idx.searchsorted(pd.Timestamp(end))
     by = {}
     for t in trades:
@@ -176,6 +179,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
             if m <= 0 or sum(p["full"] for p in op) + full > max_gross * 4 * eq + 1e-12: continue
             if sum(p["m"] for p in op) + m > mcap * eq: continue
             legs = [(full * F1 if t["kind"] == "long" else full, t["e1"])]
+            if t["t2"] == b: legs.append((full * (1 - F1), t["e2"]))      # 산 봉 안에서 2차까지 닿은 경우(TOUCH)
             op.append(dict(tr=t, m=m, full=full, legs=legs, eq=eq)); ns += t["kind"] == "short"
             if t["kind"] == "long": locked[t["j"]] = t["lock"]
         worst = cash + sum(val(p, (h if p["tr"]["kind"] == "short" else l)[p["tr"]["j"]]
