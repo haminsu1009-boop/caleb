@@ -693,31 +693,47 @@ function linkTelegram(){
 }
 function unlinkTelegram(){if(!confirm('텔레그램 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('텔레그램 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).setTelegramChatId(userId,'');}
 function unlinkKakao(){if(!confirm('카카오 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('카카오 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).unlinkKakao(userId);}
-function ocrAddBL(input){
-  var file=input.files[0];
-  if(!file){return;}
+function runOCR(blob){
   var status=document.getElementById('ocrStatus');
   status.textContent='🔍 이미지 분석 중...';
   var reader=new FileReader();
   reader.onload=function(e){
     var base64=e.target.result.split(',')[1];
-    var mime=file.type||'image/jpeg';
+    var mime=blob.type||'image/jpeg';
     google.script.run
       .withSuccessHandler(function(r){
-        input.value='';
         if(!r.success||r.blNos.length===0){
-          status.textContent='BL번호를 찾지 못했습니다.';
+          status.textContent='❌ BL번호를 찾지 못했습니다.';
           return;
         }
         status.textContent='✅ '+r.blNos.length+'개 인식: '+r.blNos.join(', ');
         var cur=document.getElementById('blInput').value.trim();
         document.getElementById('blInput').value=(cur?cur+'\n':'')+r.blNos.join('\n');
       })
-      .withFailureHandler(function(e){status.textContent='오류: '+e.message;input.value='';})
+      .withFailureHandler(function(e){status.textContent='❌ 오류: '+e.message;})
       .extractBLFromImage(base64,mime);
   };
-  reader.readAsDataURL(file);
+  reader.readAsDataURL(blob);
 }
+function ocrAddBL(input){
+  var file=input.files[0];
+  if(!file)return;
+  input.value='';
+  runOCR(file);
+}
+// Ctrl+V 이미지 붙여넣기
+document.addEventListener('paste',function(e){
+  var items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf('image')!==-1){
+      e.preventDefault();
+      var blob=items[i].getAsFile();
+      runOCR(blob);
+      return;
+    }
+  }
+});
 
 function addBLs(){
   var raw=document.getElementById('blInput').value.trim();
