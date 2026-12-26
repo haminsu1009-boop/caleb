@@ -289,23 +289,59 @@ function getUserInfo(userId) {
   };
 }
 
-// OCR: base64 이미지에서 BL번호 추출
+// OCR/텍스트 추출: 이미지/PDF/워드/엑셀 등에서 BL번호 추출
 function extractBLFromImage(base64Data, mimeType) {
   try {
-    var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType || 'image/jpeg', 'ocr_image');
+    var mime = mimeType || 'image/jpeg';
+    var ext = mime.split('/').pop().split('+')[0];
+    var fileName = 'ocr_upload.' + ext;
+    var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mime, fileName);
     var file = DriveApp.createFile(blob);
-    var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_DOCS };
-    var options = { ocr: true, ocrLanguage: 'ko' };
-    var docFile = Drive.Files.copy(resource, file.getId(), options);
-    var doc = DocumentApp.openById(docFile.id);
-    var text = doc.getBody().getText();
+    var text = '';
+
+    // PDF → Google Docs OCR
+    if (mime === 'application/pdf') {
+      var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_DOCS };
+      var docFile = Drive.Files.copy(resource, file.getId(), { ocr: true, ocrLanguage: 'ko' });
+      text = DocumentApp.openById(docFile.id).getBody().getText();
+      DriveApp.getFileById(docFile.id).setTrashed(true);
+
+    // 이미지 → Google Docs OCR
+    } else if (mime.indexOf('image/') === 0) {
+      var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_DOCS };
+      var docFile = Drive.Files.copy(resource, file.getId(), { ocr: true, ocrLanguage: 'ko' });
+      text = DocumentApp.openById(docFile.id).getBody().getText();
+      DriveApp.getFileById(docFile.id).setTrashed(true);
+
+    // 워드(.docx) → Google Docs 변환 후 텍스트
+    } else if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || mime === 'application/msword') {
+      var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_DOCS };
+      var docFile = Drive.Files.copy(resource, file.getId(), {});
+      text = DocumentApp.openById(docFile.id).getBody().getText();
+      DriveApp.getFileById(docFile.id).setTrashed(true);
+
+    // 엑셀(.xlsx/.xls) → Google Sheets 변환 후 텍스트
+    } else if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || mime === 'application/vnd.ms-excel') {
+      var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_SHEETS };
+      var sheetFile = Drive.Files.copy(resource, file.getId(), {});
+      var ss = SpreadsheetApp.openById(sheetFile.id);
+      var sheets = ss.getSheets();
+      sheets.forEach(function(s) { text += s.getDataRange().getValues().map(function(r){return r.join(' ');}).join('\n') + '\n'; });
+      DriveApp.getFileById(sheetFile.id).setTrashed(true);
+
+    // 텍스트 계열 → 직접 읽기
+    } else {
+      text = blob.getDataAsString();
+    }
+
     DriveApp.getFileById(file.getId()).setTrashed(true);
-    DriveApp.getFileById(docFile.id).setTrashed(true);
-    // BL번호 패턴 추출 (영문4자+숫자 or 숫자만 10자리 이상)
-    var matches = text.match(/[A-Z]{4}\d{6,}|\d{10,}/g) || [];
-    return { success: true, blNos: matches.filter(function(v,i,a){return a.indexOf(v)===i;}) };
+
+    // BL번호 패턴 추출
+    var matches = text.toUpperCase().match(/[A-Z]{4}\d{6,}|\b\d{10,}\b/g) || [];
+    var unique = matches.filter(function(v,i,a){return a.indexOf(v)===i;});
+    return { success: true, blNos: unique };
   } catch(e) {
-    return { success: false, message: 'OCR 오류: ' + e.message, blNos: [] };
+    return { success: false, message: e.message, blNos: [] };
   }
 }
 

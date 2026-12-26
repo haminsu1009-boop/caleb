@@ -457,9 +457,9 @@ textarea { resize: none; height: 56px; }
             ondragleave="this.style.background='#f0f9ff';"
             ondrop="event.preventDefault();this.style.background='#f0f9ff';ocrAddBL({files:event.dataTransfer.files});">
             <div style="font-size:36px;margin-bottom:8px;">📋</div>
-            <b>이미지를 여기에 붙여넣기 (Ctrl+V)</b><br>
-            <span style="color:#6b7280;">또는 클릭해서 파일 선택 / 드래그&드롭</span>
-            <input type="file" id="ocrInput" accept="image/*" style="display:none;" onchange="ocrAddBL(this)">
+            <b>이미지 붙여넣기 (Ctrl+V) 또는 파일 선택</b><br>
+            <span style="color:#6b7280;">이미지 · PDF · 워드 · 엑셀 · 텍스트 / 드래그&드롭</span>
+            <input type="file" id="ocrInput" accept="image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" style="display:none;" onchange="ocrAddBL(this)">
           </div>
           <div id="ocrPreviewBox" style="display:none;margin-top:10px;">
             <img id="ocrPreview" style="max-width:100%;border-radius:8px;border:1px solid #e5e7eb;">
