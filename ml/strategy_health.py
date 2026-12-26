@@ -206,6 +206,12 @@ def main():
             warn.append(f"최근 1년 결과가 과거 1년 구간 중 하위 {pct:.0f}% — 전략이 시장과 안 맞기 시작했을 수 있다")
 
     lines.append("")
+    # BTC·ETH 추세 보유 모의 기록(돈 안 씀) — 기록에 실패해도 점검은 계속한다
+    try:
+        import ml.paper_trend as PT_
+        lines += PT_.update() + [""]
+    except Exception as e:
+        warn.append(f"모의 기록 실패: {type(e).__name__}: {e}")
     # 매일 전략 연구(Claude 세션)가 남긴 최신 보고서의 첫 줄 "요약: ..."
     rdir = os.path.join(ROOT, "reports", "research")
     reps = sorted(f for f in os.listdir(rdir) if f.endswith(".md")) if os.path.isdir(rdir) else []
