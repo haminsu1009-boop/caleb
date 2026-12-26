@@ -503,6 +503,28 @@ function checkBL_(userId, blNo, forceNotify) {
   if (terminal) props.setProperty('SHED_' + userId + '_' + blNo, terminal);
   if (terminalPhone) props.setProperty('SHEDTEL_' + userId + '_' + blNo, terminalPhone);
 
+  var now = Date.now();
+
+  // 반출신고 후 5일 이상 변화 없으면 자동 삭제
+  var AUTO_DELETE_MS = 5 * 24 * 60 * 60 * 1000;
+  var isExportStatus = sl && (sl.indexOf('반출') !== -1 || sl.indexOf('수리') !== -1);
+  if (isExportStatus && prev && !changed) {
+    var lastChanged = prev.changedAt || now;
+    if ((now - lastChanged) >= AUTO_DELETE_MS) {
+      var delData = getUserData_(userId);
+      delData.bls = (delData.bls || []).filter(function(b) { return b.blNo !== blNo; });
+      saveUserData_(userId, delData);
+      ['STATE_','LASTCHECK_','SHED_','SHEDTEL_','SHEDADDR_','SHEDSGN_'].forEach(function(p){
+        props.deleteProperty(p + userId + '_' + blNo);
+      });
+      var msg = '🗑 <b>' + blNo + '</b> — 반출 후 5일 경과로 자동 삭제됐습니다.';
+      var nd = getUserData_(userId);
+      if (nd.telegramChatId) { try { sendTelegram_(nd.telegramChatId, msg); } catch(e) {} }
+      if (nd.discordWebhook) { try { sendDiscord_(nd.discordWebhook, blNo, latest, terminal, terminalPhone, false); } catch(e) {} }
+      return;
+    }
+  }
+
   if (changed || forceNotify) {
     var msg = formatMessage_(blNo, !prev && !forceNotify, forceNotify ? null : (prev ? prev.summaryLine : null), latest, terminal, terminalPhone);
     var data = getUserData_(userId);
@@ -510,7 +532,12 @@ function checkBL_(userId, blNo, forceNotify) {
     if (data.kakaoToken) { try { sendKakao_(userId, msg.replace(/<[^>]+>/g, '')); } catch(e) {} }
     if (data.discordWebhook) { try { sendDiscord_(data.discordWebhook, blNo, latest, terminal, terminalPhone, !prev && !forceNotify); } catch(e) {} }
   }
-  props.setProperty(stateKey, JSON.stringify({ summaryLine: sl, terminalName: terminal || null, terminalPhone: terminalPhone || null }));
+  props.setProperty(stateKey, JSON.stringify({
+    summaryLine: sl,
+    terminalName: terminal || null,
+    terminalPhone: terminalPhone || null,
+    changedAt: changed ? now : (prev && prev.changedAt ? prev.changedAt : now),
+  }));
 }
 
 // =====================================================================
