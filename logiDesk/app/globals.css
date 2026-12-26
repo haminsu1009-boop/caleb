@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #EEF0F4;
+  --surface: #ffffff;
+  --surface2: #F4F6FA;
+  --border: #E2E6EE;
+  --fg: #111827;
+  --fg2: #4B5563;
+  --fg3: #9CA3AF;
+  --accent: #2563EB;
+  --accent-s: #EFF6FF;
+  --green: #16A34A;
+  --green-s: #F0FDF4;
+  --amber: #D97706;
+  --amber-s: #FFFBEB;
+  --red: #DC2626;
+  --red-s: #FEF2F2;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', sans-serif;
+}

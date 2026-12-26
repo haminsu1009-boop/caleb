@@ -1,0 +1,4 @@
+node_modules/
+logiDesk/.next/
+logiDesk/.env.local
+*.DS_Store
