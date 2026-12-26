@@ -187,16 +187,17 @@ function doPost(e) {
     if (text.startsWith('/start')) {
       if (userId === chatId) registerUser_(chatId);
       sendTelegram_(chatId, '👋 유니패스 통관 알림 봇입니다.\n\n'
-        + '/add BL번호 — BL 추가\n'
+        + '/add BL번호 — BL 추가 (여러 개: 줄바꿈으로 구분)\n'
         + '/remove BL번호 — BL 삭제\n'
         + '/list — BL 목록\n'
-        + '/status — 현재 상태 조회\n'
+        + '/status — 전체 현재 상태 조회\n'
+        + 'BL번호만 입력 — 해당 BL 즉시 조회\n'
         + '/interval BL번호 분 — 알림 주기 변경\n'
         + '/clear — BL 전체 삭제');
     } else if (text.startsWith('/add ')) {
-      var blNo = text.replace('/add ', '').trim().toUpperCase();
-      var r = addBL(userId, blNo, CONFIG.DEFAULT_INTERVAL);
-      sendTelegram_(chatId, r.message);
+      var blNos = text.replace('/add ', '').trim().toUpperCase().split(/[\n,]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      var msgs = blNos.map(function(blNo) { return addBL(userId, blNo, CONFIG.DEFAULT_INTERVAL).message; });
+      sendTelegram_(chatId, msgs.join('\n'));
     } else if (text.startsWith('/remove ')) {
       var blNo = text.replace('/remove ', '').trim().toUpperCase();
       var r = removeBL(userId, blNo);
@@ -216,6 +217,24 @@ function doPost(e) {
       if (parts.length >= 3) {
         var r = setBlInterval(userId, parts[1].toUpperCase(), parseInt(parts[2], 10));
         sendTelegram_(chatId, r.message);
+      }
+    } else if (/^[A-Z]{4}\d{6,}/.test(text.toUpperCase().trim()) || /^\d{6,}/.test(text.trim())) {
+      // BL번호 직접 입력 시 즉시 조회
+      var blNo = text.trim().toUpperCase();
+      sendTelegram_(chatId, '🔍 ' + blNo + ' 조회 중...');
+      try {
+        var records = fetchCargoProgress_(blNo, CONFIG.BL_YEAR);
+        if (records.length === 0) {
+          sendTelegram_(chatId, '❌ ' + blNo + ' 조회 결과 없음\n(BL번호 확인 또는 아직 등록 안 됨)');
+        } else {
+          var latest = pickLatest_(records);
+          var terminal = getTerminalName_(records);
+          var terminalPhone = getTerminalPhone_(records);
+          var msg = formatMessage_(blNo, false, null, latest, terminal, terminalPhone);
+          sendTelegram_(chatId, msg);
+        }
+      } catch(e) {
+        sendTelegram_(chatId, '❌ 조회 오류: ' + e.message);
       }
     }
   } catch(err) { Logger.log('doPost error: ' + err); }
@@ -268,6 +287,26 @@ function getUserInfo(userId) {
     telegramChatId: data.telegramChatId || null,
     discordWebhook: data.discordWebhook || null,
   };
+}
+
+// OCR: base64 이미지에서 BL번호 추출
+function extractBLFromImage(base64Data, mimeType) {
+  try {
+    var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType || 'image/jpeg', 'ocr_image');
+    var file = DriveApp.createFile(blob);
+    var resource = { title: 'ocr_tmp', mimeType: MimeType.GOOGLE_DOCS };
+    var options = { ocr: true, ocrLanguage: 'ko' };
+    var docFile = Drive.Files.copy(resource, file.getId(), options);
+    var doc = DocumentApp.openById(docFile.id);
+    var text = doc.getBody().getText();
+    DriveApp.getFileById(file.getId()).setTrashed(true);
+    DriveApp.getFileById(docFile.id).setTrashed(true);
+    // BL번호 패턴 추출 (영문4자+숫자 or 숫자만 10자리 이상)
+    var matches = text.match(/[A-Z]{4}\d{6,}|\d{10,}/g) || [];
+    return { success: true, blNos: matches.filter(function(v,i,a){return a.indexOf(v)===i;}) };
+  } catch(e) {
+    return { success: false, message: 'OCR 오류: ' + e.message, blNos: [] };
+  }
 }
 
 function addBL(userId, blNo, interval) {

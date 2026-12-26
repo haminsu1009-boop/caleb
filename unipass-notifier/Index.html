@@ -434,6 +434,13 @@ textarea { resize: none; height: 56px; }
         <div class="card-body">
           <label class="fl">BL 번호 — 여러 개는 쉼표 또는 줄바꿈으로 구분</label>
           <textarea id="blInput" placeholder="PSHAINC1AV757&#10;ABCD1234, XYZ5678"></textarea>
+          <div class="add-row" style="margin-bottom:6px;">
+            <label class="btn" style="cursor:pointer;background:#6b7280;color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;flex:0 0 auto;">
+              📷 사진으로 추가
+              <input type="file" id="ocrInput" accept="image/*" style="display:none;" onchange="ocrAddBL(this)">
+            </label>
+            <span id="ocrStatus" style="font-size:12px;color:#6b7280;align-self:center;"></span>
+          </div>
           <div class="add-row">
             <select id="defaultInterval">
               <option value="1">1분마다</option>
@@ -686,18 +693,54 @@ function linkTelegram(){
 }
 function unlinkTelegram(){if(!confirm('텔레그램 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('텔레그램 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).setTelegramChatId(userId,'');}
 function unlinkKakao(){if(!confirm('카카오 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('카카오 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).unlinkKakao(userId);}
+function ocrAddBL(input){
+  var file=input.files[0];
+  if(!file){return;}
+  var status=document.getElementById('ocrStatus');
+  status.textContent='🔍 이미지 분석 중...';
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var base64=e.target.result.split(',')[1];
+    var mime=file.type||'image/jpeg';
+    google.script.run
+      .withSuccessHandler(function(r){
+        input.value='';
+        if(!r.success||r.blNos.length===0){
+          status.textContent='BL번호를 찾지 못했습니다.';
+          return;
+        }
+        status.textContent='✅ '+r.blNos.length+'개 인식: '+r.blNos.join(', ');
+        var cur=document.getElementById('blInput').value.trim();
+        document.getElementById('blInput').value=(cur?cur+'\n':'')+r.blNos.join('\n');
+      })
+      .withFailureHandler(function(e){status.textContent='오류: '+e.message;input.value='';})
+      .extractBLFromImage(base64,mime);
+  };
+  reader.readAsDataURL(file);
+}
+
 function addBLs(){
   var raw=document.getElementById('blInput').value.trim();
   if(!raw){showToast('BL번호를 입력하세요.');return;}
   var interval=parseInt(document.getElementById('defaultInterval').value,10);
   var bls=raw.split(/[\n,]+/).map(function(s){return s.trim().toUpperCase();}).filter(Boolean);
-  var pending=bls.length,msgs=[];
-  bls.forEach(function(bl){
+  if(bls.length===0){showToast('BL번호를 입력하세요.');return;}
+  var msgs=[];
+  function next(i){
+    if(i>=bls.length){
+      document.getElementById('blInput').value='';
+      document.getElementById('blSearch').value='';
+      loadUserInfo();
+      showToast(msgs.join('\n'));
+      return;
+    }
+    showToast('추가 중... ('+( i+1)+'/'+bls.length+')');
     google.script.run
-      .withSuccessHandler(function(r){msgs.push(r.message);pending--;if(pending===0){document.getElementById('blInput').value='';document.getElementById('blSearch').value='';loadUserInfo();showToast(msgs.join('\n'));}})
-      .withFailureHandler(function(e){showToast('오류: '+e.message);})
-      .addBL(userId,bl,interval);
-  });
+      .withSuccessHandler(function(r){msgs.push(r.message);next(i+1);})
+      .withFailureHandler(function(e){msgs.push('오류: '+e.message);next(i+1);})
+      .addBL(userId,bls[i],interval);
+  }
+  next(0);
 }
 function removeSingle(blNo){if(!confirm(blNo+' 삭제할까요?'))return;google.script.run.withSuccessHandler(function(r){showToast(r.message);allBLs=r.bls;document.getElementById('blSearch').value='';renderBLList(allBLs);}).withFailureHandler(function(e){showToast('오류: '+e.message);}).removeBL(userId,blNo);}
 function toggleSelectAll(){var c=document.getElementById('selectAll').checked;document.querySelectorAll('.bl-check').forEach(function(cb){cb.checked=c;});}
