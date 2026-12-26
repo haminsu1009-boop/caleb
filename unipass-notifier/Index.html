@@ -428,18 +428,37 @@ textarea { resize: none; height: 56px; }
 
   <div class="cols">
     <div class="left-col">
-      <!-- Add BL tabs -->
+      <!-- Add BL (통합) -->
       <div class="card" style="flex-shrink:0;">
-        <div class="card-head" style="padding-bottom:0;">
-          <div style="display:flex;gap:0;border-bottom:2px solid #d1d5db;width:100%;">
-            <button id="tabText" onclick="switchAddTab('text')" style="flex:1;padding:8px;border:none;background:none;font-size:13px;font-weight:600;color:#2563eb;border-bottom:2px solid #2563eb;margin-bottom:-2px;cursor:pointer;">✏️ 직접 입력</button>
-            <button id="tabOcr" onclick="switchAddTab('ocr')" style="flex:1;padding:8px;border:none;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;">📷 이미지 인식</button>
+        <div class="card-head"><span class="card-label">BL 추가</span></div>
+        <div class="card-body" style="gap:8px;">
+          <!-- 드롭존 (컴팩트) -->
+          <div id="ocrDrop" onclick="document.getElementById('ocrInput').click()"
+            ondragover="event.preventDefault();this.classList.add('ocr-drag');"
+            ondragleave="this.classList.remove('ocr-drag');"
+            ondrop="event.preventDefault();this.classList.remove('ocr-drag');ocrHandleFiles(event.dataTransfer.files);"
+            style="border:2px dashed #cbd5e1;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;background:linear-gradient(135deg,#f8faff,#f0f4ff);transition:all .2s;user-select:none;">
+            <div style="width:38px;height:38px;min-width:38px;background:linear-gradient(135deg,#3b82f6,#6366f1);border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(99,102,241,.25);">
+              <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path d="M4 16l4-4 4 4 4-6 4 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="3" width="18" height="18" rx="3" stroke="#fff" stroke-width="2"/></svg>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:#1e293b;">이미지 / 파일 드롭 또는 클릭</div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:1px;">이미지 · PDF · Word · Excel &nbsp;|&nbsp; Ctrl+V 붙여넣기</div>
+            </div>
+            <div id="ocrSpinner" style="display:none;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="animation:spin .8s linear infinite;"><circle cx="12" cy="12" r="9" stroke="#6366f1" stroke-width="2.5" stroke-dasharray="25 56" stroke-linecap="round"/></svg>
+            </div>
+            <input type="file" id="ocrInput" accept="image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" style="display:none;" onchange="ocrHandleFiles(this.files);this.value='';">
           </div>
-        </div>
-        <!-- 직접 입력 탭 -->
-        <div id="panelText" class="card-body">
-          <label class="fl">BL 번호 — 여러 개는 쉼표 또는 줄바꿈으로 구분</label>
-          <textarea id="blInput" placeholder="PSHAINC1AV757&#10;ABCD1234, XYZ5678"></textarea>
+          <style>
+            #ocrDrop.ocr-drag{border-color:#6366f1;background:linear-gradient(135deg,#eff6ff,#eef2ff);transform:scale(1.01);}
+            @keyframes spin{to{transform:rotate(360deg);}}
+          </style>
+          <!-- OCR 인식 결과 칩 -->
+          <div id="ocrChips" style="display:none;flex-wrap:wrap;gap:5px;"></div>
+          <!-- BL 입력 textarea -->
+          <label class="fl">BL 번호 — 직접 입력 또는 위에서 이미지 인식</label>
+          <textarea id="blInput" placeholder="HTPE26002190&#10;PSHA26005431"></textarea>
           <div class="add-row">
             <select id="defaultInterval">
               <option value="1">1분마다</option>
@@ -448,61 +467,6 @@ textarea { resize: none; height: 56px; }
               <option value="30">30분마다</option>
             </select>
             <button class="btn btn-blue" style="flex:1;" onclick="addBLs()">추가</button>
-          </div>
-        </div>
-        <!-- 이미지 인식 탭 -->
-        <div id="panelOcr" class="card-body" style="display:none;padding:14px;">
-          <!-- 드롭존 -->
-          <div id="ocrDrop" onclick="document.getElementById('ocrInput').click()"
-            ondragover="event.preventDefault();this.classList.add('ocr-drag');"
-            ondragleave="this.classList.remove('ocr-drag');"
-            ondrop="event.preventDefault();this.classList.remove('ocr-drag');ocrAddBL({files:event.dataTransfer.files});"
-            style="position:relative;border:2px dashed #cbd5e1;border-radius:14px;padding:32px 16px 24px;text-align:center;cursor:pointer;background:linear-gradient(135deg,#f8faff 0%,#f0f4ff 100%);transition:all .2s;user-select:none;">
-            <div style="width:52px;height:52px;background:linear-gradient(135deg,#3b82f6,#6366f1);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 4px 12px rgba(99,102,241,.25);">
-              <svg width="26" height="26" fill="none" viewBox="0 0 24 24"><path d="M4 16l4-4 4 4 4-6 4 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="3" width="18" height="18" rx="3" stroke="#fff" stroke-width="2"/></svg>
-            </div>
-            <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:4px;">파일을 여기에 드래그하거나 클릭해서 선택</div>
-            <div style="font-size:12px;color:#64748b;margin-bottom:16px;">이미지 · PDF · Word · Excel · 텍스트</div>
-            <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:12px;">
-              <div style="height:1px;background:#e2e8f0;flex:1;max-width:60px;"></div>
-              <span style="font-size:11px;color:#94a3b8;font-weight:600;">또는</span>
-              <div style="height:1px;background:#e2e8f0;flex:1;max-width:60px;"></div>
-            </div>
-            <div style="display:inline-flex;align-items:center;gap:6px;background:#3b82f6;color:#fff;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(59,130,246,.35);">
-              <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              파일 선택
-            </div>
-            <div style="margin-top:10px;font-size:11px;color:#94a3b8;">💡 Ctrl+V 로 스크린샷 바로 붙여넣기 가능</div>
-            <input type="file" id="ocrInput" accept="image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/plain" style="display:none;" onchange="ocrAddBL(this)">
-          </div>
-          <style>
-            #ocrDrop.ocr-drag { border-color:#3b82f6; background:linear-gradient(135deg,#eff6ff,#eef2ff); transform:scale(1.01); }
-          </style>
-          <!-- 미리보기 -->
-          <div id="ocrPreviewBox" style="display:none;margin-top:12px;position:relative;">
-            <img id="ocrPreview" style="max-width:100%;border-radius:10px;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-            <div style="position:absolute;top:8px;right:8px;">
-              <button onclick="document.getElementById('ocrPreviewBox').style.display='none'" style="background:rgba(0,0,0,.45);border:none;color:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">✕ 닫기</button>
-            </div>
-          </div>
-          <!-- 상태 -->
-          <div id="ocrStatus" style="font-size:13px;color:#64748b;margin-top:10px;min-height:18px;text-align:center;"></div>
-          <!-- 결과 -->
-          <div id="ocrResults" style="display:none;margin-top:10px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-              <span style="font-size:12px;font-weight:700;color:#374151;">인식된 BL번호</span>
-              <button onclick="toggleOcrAll()" style="font-size:11px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;">전체 선택/해제</button>
-            </div>
-            <div id="ocrResultList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-            <div class="add-row">
-              <select id="ocrInterval">
-                <option value="1">1분마다</option>
-                <option value="5">5분마다</option>
-                <option value="10" selected>10분마다</option>
-                <option value="30">30분마다</option>
-              </select>
-              <button class="btn btn-blue" style="flex:1;" onclick="addOcrBLs()">선택 항목 추가</button>
-            </div>
           </div>
         </div>
       </div>
@@ -747,81 +711,100 @@ function linkTelegram(){
 }
 function unlinkTelegram(){if(!confirm('텔레그램 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('텔레그램 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).setTelegramChatId(userId,'');}
 function unlinkKakao(){if(!confirm('카카오 연결을 해제할까요?'))return;google.script.run.withSuccessHandler(function(){showToast('카카오 연결 해제됨');loadUserInfo();}).withFailureHandler(function(e){showToast('오류: '+e.message);}).unlinkKakao(userId);}
-function switchAddTab(tab){
-  var isOcr=tab==='ocr';
-  document.getElementById('panelText').style.display=isOcr?'none':'';
-  document.getElementById('panelOcr').style.display=isOcr?'':'none';
-  document.getElementById('tabText').style.color=isOcr?'#6b7280':'#2563eb';
-  document.getElementById('tabText').style.borderBottom=isOcr?'2px solid transparent':'2px solid #2563eb';
-  document.getElementById('tabOcr').style.color=isOcr?'#2563eb':'#6b7280';
-  document.getElementById('tabOcr').style.borderBottom=isOcr?'2px solid #2563eb':'2px solid transparent';
+// ── OCR: Tesseract.js 클라이언트 처리 (빠름 ~2초) ──────────────
+var _tess = null;
+function getTesseract(cb){
+  if(_tess){cb(_tess);return;}
+  if(typeof Tesseract==='undefined'){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.0.3/dist/tesseract.min.js';
+    s.onload=function(){
+      Tesseract.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.3/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-simd-lstm.wasm.js'}).then(function(w){
+        w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 \n'});
+        _tess=w;cb(w);
+      });
+    };
+    document.head.appendChild(s);
+  }
 }
-function runOCR(blob){
-  if(!blob)return;
-  var status=document.getElementById('ocrStatus');
-  var preview=document.getElementById('ocrPreview');
-  var previewBox=document.getElementById('ocrPreviewBox');
-  status.textContent='🔍 이미지 분석 중... (10~20초 소요)';
-  document.getElementById('ocrResults').style.display='none';
+function ocrSetSpinner(on){
+  document.getElementById('ocrSpinner').style.display=on?'':'none';
+  document.getElementById('ocrDrop').style.borderColor=on?'#6366f1':'#cbd5e1';
+}
+function ocrShowChips(blNos){
+  var box=document.getElementById('ocrChips');
+  if(!blNos||!blNos.length){box.style.display='none';return;}
+  box.innerHTML='';
+  box.style.display='flex';
+  blNos.forEach(function(bl){
+    var chip=document.createElement('button');
+    chip.type='button';
+    chip.textContent='+ '+bl;
+    chip.style.cssText='background:#fff;border:1.5px solid #c7d2fe;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#3730a3;cursor:pointer;box-shadow:0 1px 3px rgba(99,102,241,.1);transition:all .15s;';
+    chip.onmouseenter=function(){this.style.background='#eef2ff';};
+    chip.onmouseleave=function(){this.style.background='#fff';};
+    chip.onclick=function(){
+      var ta=document.getElementById('blInput');
+      var cur=ta.value.trim();
+      ta.value=(cur?cur+'\n':'')+bl;
+      chip.style.background='#dbeafe';chip.style.color='#1d4ed8';chip.style.borderColor='#93c5fd';
+      chip.disabled=true;
+    };
+    box.appendChild(chip);
+  });
+  // 전체 추가 버튼
+  var all=document.createElement('button');
+  all.type='button';all.textContent='전체 추가 ↓';
+  all.style.cssText='background:#6366f1;border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#fff;cursor:pointer;';
+  all.onclick=function(){
+    box.querySelectorAll('button:not(:last-child)').forEach(function(c){if(!c.disabled)c.click();});
+  };
+  box.appendChild(all);
+}
+function ocrRunOnImage(blob){
+  ocrSetSpinner(true);
+  ocrShowChips(null);
+  getTesseract(function(worker){
+    worker.recognize(blob).then(function(result){
+      ocrSetSpinner(false);
+      var text=(result.data&&result.data.text)||'';
+      var matches=text.toUpperCase().match(/[A-Z]{4}\d{6,}|\b[A-Z0-9]{10,}\b/g)||[];
+      var unique=matches.filter(function(v,i,a){return a.indexOf(v)===i;});
+      if(!unique.length){showToast('BL번호를 찾지 못했습니다.');return;}
+      showToast('✅ '+unique.length+'개 인식 — 클릭해서 추가하세요');
+      ocrShowChips(unique);
+    }).catch(function(err){
+      ocrSetSpinner(false);
+      // Tesseract 실패 시 서버 OCR 폴백
+      ocrFallbackServer(blob);
+    });
+  });
+}
+function ocrFallbackServer(blob){
+  ocrSetSpinner(true);
   var reader=new FileReader();
   reader.onload=function(e){
-    preview.src=e.target.result;
-    previewBox.style.display='';
-    var base64=e.target.result.split(',')[1];
-    var mime=blob.type||'image/jpeg';
     google.script.run
       .withSuccessHandler(function(r){
-        if(!r.success||r.blNos.length===0){
-          status.textContent='❌ BL번호를 찾지 못했습니다. 이미지를 다시 확인해주세요.';
-          return;
-        }
-        status.textContent='✅ '+r.blNos.length+'개 BL번호 인식됨';
-        var list=document.getElementById('ocrResultList');
-        list.innerHTML='';
-        r.blNos.forEach(function(bl){
-          var chip=document.createElement('label');
-          chip.style.cssText='display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #c7d2fe;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;color:#3730a3;box-shadow:0 1px 3px rgba(99,102,241,.1);transition:all .15s;';
-          chip.onmouseenter=function(){this.style.background='#eef2ff';};
-          chip.onmouseleave=function(){this.style.background='#fff';};
-          var cb=document.createElement('input');cb.type='checkbox';cb.value=bl;cb.checked=true;cb.style.accentColor='#6366f1';
-          chip.appendChild(cb);
-          chip.appendChild(document.createTextNode(bl));
-          list.appendChild(chip);
-        });
-        document.getElementById('ocrResults').style.display='';
+        ocrSetSpinner(false);
+        if(r.blNos&&r.blNos.length){ocrShowChips(r.blNos);}
+        else{showToast('BL번호를 찾지 못했습니다.');}
       })
-      .withFailureHandler(function(e){status.textContent='❌ 오류: '+e.message;})
-      .extractBLFromImage(base64,mime);
+      .withFailureHandler(function(){ocrSetSpinner(false);showToast('OCR 오류');})
+      .extractBLFromImage(e.target.result.split(',')[1],blob.type||'image/jpeg');
   };
   reader.readAsDataURL(blob);
 }
-function ocrAddBL(input){
-  var file=input&&input.files&&input.files[0];
+function ocrHandleFiles(files){
+  var file=files&&files[0];
   if(!file)return;
-  if(input.value!==undefined)input.value='';
-  switchAddTab('ocr');
-  runOCR(file);
-}
-function toggleOcrAll(){
-  var cbs=document.querySelectorAll('#ocrResultList input[type=checkbox]');
-  var allChecked=[].every.call(cbs,function(c){return c.checked;});
-  cbs.forEach(function(c){c.checked=!allChecked;});
-}
-function addOcrBLs(){
-  var checked=document.querySelectorAll('#ocrResultList input:checked');
-  if(checked.length===0){showToast('추가할 BL을 선택하세요.');return;}
-  var interval=parseInt(document.getElementById('ocrInterval').value,10);
-  var bls=[].map.call(checked,function(cb){return cb.value;});
-  var msgs=[],i=0;
-  function next(){
-    if(i>=bls.length){loadUserInfo();showToast(msgs.join('\n'));document.getElementById('ocrResults').style.display='none';return;}
-    showToast('추가 중... ('+(i+1)+'/'+bls.length+')');
-    google.script.run
-      .withSuccessHandler(function(r){msgs.push(r.message);i++;next();})
-      .withFailureHandler(function(e){msgs.push('오류: '+e.message);i++;next();})
-      .addBL(userId,bls[i],interval);
+  var mime=file.type||'';
+  if(mime.indexOf('image/')===0){
+    ocrRunOnImage(file);
+  } else {
+    // 이미지 아닌 파일은 서버 OCR로
+    ocrFallbackServer(file);
   }
-  next();
 }
 // Ctrl+V 이미지 붙여넣기
 document.addEventListener('paste',function(e){
@@ -830,8 +813,7 @@ document.addEventListener('paste',function(e){
   for(var i=0;i<items.length;i++){
     if(items[i].type.indexOf('image')!==-1){
       e.preventDefault();
-      switchAddTab('ocr');
-      runOCR(items[i].getAsFile());
+      ocrHandleFiles({0:items[i].getAsFile(),length:1});
       return;
     }
   }
