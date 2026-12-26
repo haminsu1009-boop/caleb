@@ -131,8 +131,9 @@ def divs(X):
     return out
 
 
-def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False, rate=0.0, halts=None):
-    """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
+def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False, rate=0.0, halts=None, core=False, core_day=False, cb_all=9.0):
+    """core: 차단기를 추세(idle) 손익을 뺀 자본으로 판단(core_day: 하루 손실도). 추세는 그 차단기에 안 걸린다. cb_all: 계좌 전체 차단기(모두 멈춤).
+    w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
     w = dict(dict(long=.015, short=.40, div=.40, idle=0), **(w or {}))
     idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1, "idle": 2}
     i0 = 0 if start is None else idx.searchsorted(pd.Timestamp(start)); i1 = len(idx) if end is None else idx.searchsorted(pd.Timestamp(end))
@@ -143,6 +144,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
     d0 = 1.0; locked = {}; cash = 1.0; op = []; eqc, eql = [], []; peak = 1.0; halt = -1; got = []; lastpx = np.full(P["close"].shape[1], np.nan)
     fee = ROUND_TRIP / 100 / 2
 
+    rc = 0.0; cprev = 0.0; eqp = 1.0; nav = 1.0; navd = 1.0; pka = 1.0; hall = -1
     f1 = lambda t: t.get("f1", F1 if t["kind"] == "long" else 1.0)      # 1차에 사는 비중
 
     def val(p, px):
@@ -150,11 +152,11 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
         return (q * px - cost) if p["tr"]["kind"] != "short" else (cost - q * px)
 
     def close(p, px, b):
-        nonlocal cash
+        nonlocal cash, rc
         tr = p["tr"]; n = sum(a for a, _ in p["legs"]); pl = val(p, px)
         pl -= n * fee * 2 + (n * FUNDING_PER_8H / 100 * (b - tr["t"]) / 2 if tr["lev"] > 1 else 0)
         pl = max(pl, -p["m"]) if tr["lev"] > 1 else pl
-        cash += pl; got.append(dict(tr, pl=pl, eq=p["eq"], n=n, xb=b))
+        cash += pl; rc += pl if tr["kind"] != "idle" else 0.0; got.append(dict(tr, pl=pl, eq=p["eq"], n=n, xb=b))
 
     for b in range(i0, i1):
         if dep and b > i0 and idx[b].day == 1 and idx[b].hour == 0: cash += dep; d0 += dep   # 매달 1일 입금(시작 자본 대비)
@@ -169,14 +171,21 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
             if p["tr"]["t2"] == b: p["legs"].append((p["full"] * (1 - f1(p["tr"])), p["tr"]["e2"]))
         ref = np.where(np.isnan(o), lastpx, o)
         eq = cash + sum(val(p, ref[p["tr"]["j"]]) for p in op)
-        judge = eq if mtm_cb else cash
+        cnow = rc + sum(val(p, ref[p["tr"]["j"]]) for p in op if p["tr"]["kind"] != "idle")
+        nav *= max(1 + (cnow - cprev) / eqp, 1e-9); cprev = cnow; eqp = eq          # 추세를 뺀 수익률만 이어 붙인 값
+        pka = max(pka, eq)
+        if b >= hall and 1 - eq / pka >= cb_all:
+            hall = b + cool * 6; pka = eq
+            if halts is not None: halts.append(-b)
+        judge = nav if core else eq if mtm_cb else cash
         peak = max(peak, judge)
         if b >= halt and 1 - judge / peak >= cb:
             halt = b + cool * 6; peak = judge
             if halts is not None: halts.append(b)
-        if idx[b].hour == 0: d0 = eq
-        ns = 0; ok = b >= halt and not (dloss and 1 - eq / d0 >= dloss)
-        for t in by.get(b, []) if ok else []:
+        if idx[b].hour == 0: d0 = eq; navd = nav
+        ns = 0; dl = dloss and (1 - nav / navd if core_day else 1 - eq / d0) >= dloss; ok = b >= halt and b >= hall and not dl; oki = b >= hall and (ok or core)
+        for t in by.get(b, []) if ok or oki else []:
+            if not (oki if t["kind"] == "idle" else ok): continue
             if any(p["tr"]["j"] == t["j"] and (t.get("slot") is None or p["tr"].get("slot") in (None, t["slot"])) for p in op): continue   # slot: 추세를 여러 조각으로 나눌 때만
             if t["kind"] == "long" and t["t"] <= locked.get(t["j"], -1): continue
             if t["kind"] == "short" and ns >= short_cap: continue
