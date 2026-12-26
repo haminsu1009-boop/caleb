@@ -231,7 +231,7 @@ def checks(ex, m: dict, st: dict) -> list:
     dd = 1 - eq / peak if peak else 0
     if dd >= 0.15:
         out.append(("dd15", f"📉 고점 대비 -{dd*100:.1f}% ({peak:,.0f} → {eq:,.0f} USDT).\n"
-                            "20%에서 차단기가 켜져 30일 쉽니다."))
+                            f"{E.Config().max_drawdown*100:.0f}%에서 차단기가 켜져 30일 쉽니다."))
     elif dd >= 0.10:
         out.append(("dd10", f"📉 고점 대비 -{dd*100:.1f}% ({peak:,.0f} → {eq:,.0f} USDT)"))
     if st.get("halted_until"):

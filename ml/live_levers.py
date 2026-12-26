@@ -19,7 +19,7 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 import ml.live_faithful as F
 
-NS = 20
+NS = 20      # '지금' = 비교 당시 차단기 20%
 V = {"지금": ("now", {}),
      "[규칙] 횡보장 2배 빼기": ("nomid", {}), "[규칙] 폭락·급락 2배 빼기": ("nobear", {}), "[규칙] 전부 2배": ("all2", {}),
      "[규칙] 숏 옛 방식(손절50·트레일X)": ("oldshort", {}),
@@ -44,7 +44,7 @@ def init():
 def job(a):
     n, sd = a; k, kw = V[n]
     T = [t for t in TT[k] if not sd or hash((t["kind"], t["j"], t["t"] // 60, sd)) % 1000 >= 100]
-    ec, el, _ = F.run(X, T, dloss=.05, **kw); s = F.stats(ec, el); q = ec[:"2023-12-31"].iloc[-1]
+    ec, el, _ = F.run(X, T, **dict(dict(dloss=.05, cb=.20), **kw)); s = F.stats(ec, el); q = ec[:"2023-12-31"].iloc[-1]
     return dict(n=n, sd=sd, fin=s["fin"], a=q, h=ec.iloc[-1] / q, dd=s["dd"], ddl=s["ddl"], l1=s["l1"], med=s["med"], y18=s["yr"][2018])
 
 

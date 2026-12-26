@@ -8,6 +8,7 @@ ml/live_faithful.py — 실거래와 같은 규칙으로 4시간봉마다 평가
   4. 익절: 직전 봉 볼린저 상단. 숏 손절·트레일: 4시간봉으로 따라감.
 검산: 롱 신호 1,863건이 strategy_review.build 와 모두 일치, 청산가는 4배 강제청산 33건 외 동일.
 결과 (2026-12-25, 데이터 12/23): 2017~ 23.8배 · 연 40% · 낙폭 38%(장중 43%) · 1년손실 8% · 2024~ 4.9배 · 2018 +2%.
+  (위 숫자는 차단기 20% 때. 2026-12-26부터 실거래·기본값 25%: 39.7배·2024~ 비슷, ml/breaker_compare.py)
   옛 taken 은 같은 규칙·데이터로 55.3배·낙폭 21%. 숏 진입 시각만 고치면 40.2배, 숏 주당 1건 + 평가손익 차단기까지 26.2배.
 """
 import os, sys, warnings
@@ -127,7 +128,7 @@ def divs(X):
     return out
 
 
-def run(X, trades, w=None, max_gross=0.6, cb=0.20, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False):
+def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap=1, start=None, end=None, mtm_cb=True, dloss=None, dep=0.0, deep=False):
     """w: 모듈별 자본 비중. 돌려주는 것: 시작 1 기준 평가자본(종가·장중 최악), 거래 목록."""
     w = dict(dict(long=.015, short=.40, div=.40), **(w or {}))
     idx, P = X["idx"], X["P"]; order = {"short": 0, "div": 0, "long": 1}

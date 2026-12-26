@@ -37,7 +37,7 @@ def init():
 def job(a):
     n, sd = a; k, kw, fee = V[n]; F.ROUND_TRIP = fee
     T = [t for t in TT[k] if not sd or hash((t["kind"], t["j"], t["t"] // 60, sd)) % 1000 >= 100]
-    ec, el, g = F.run(X, T, **dict(dict(dloss=.05), **kw)); s = F.stats(ec, el); q = ec[:"2023-12-31"].iloc[-1]
+    ec, el, g = F.run(X, T, **dict(dict(dloss=.05, cb=.20), **kw)); s = F.stats(ec, el); q = ec[:"2023-12-31"].iloc[-1]
     use = np.zeros(len(ec))
     if sd == 0:
         for t in g: use[t["t"]:t["xb"]] += t["n"] / t["lev"] / t["eq"]

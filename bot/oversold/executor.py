@@ -146,7 +146,7 @@ class Config:
         # 비중을 올려도 의미가 없으므로 0으로 둔다.
         self.per_trade_crash = float(os.getenv("OS_PER_TRADE_CRASH", "0.0"))
         self.daily_loss    = float(os.getenv("OS_DAILY_LOSS",     "0.05"))
-        self.max_drawdown  = float(os.getenv("OS_MAX_DRAWDOWN",   "0.20"))
+        self.max_drawdown  = float(os.getenv("OS_MAX_DRAWDOWN",   "0.25"))   # 20→25% (2026-12-26 사용자 지시, ml/breaker_compare.py)
         # 백테스트(ml/sim_correct.py, ml/path_to_100x.py)가 검증한 차단기는
         # 영구 정지가 아니라 "30일간 신규진입만 중단, 그 뒤 자동 재개"다.
         # 이걸 영구 정지로 바꾸면 낙폭은 그대로 낮아지지만 100배 도달
@@ -2373,9 +2373,9 @@ def main():
         print(f"     배율 {cfg.leverage:g}x, 거래 1건의 전체 물량은 자본의 "
               f"{cfg.per_trade*100:.1f}%(최대 {int(1/cfg.per_trade)}건 동시), "
               f"그중 1차는 {cfg.per_trade*S.SCALE_IN_FIRST_FRAC*100:.1f}%만 즉시 나갑니다.")
-        print(f"     백테스트(롱 4배·숏·다이버 1배·폭락장 롱 끔·총노출 60%·차단기 20%) 2019~:")
-        print(f"       45~63배 · 최대낙폭 24~31% · 롱 승률 84~86% · 1년 손실확률 9~15%")
-        print(f"       2024~ 8~11배 (ml/module_winrate.py 참고)")
+        print(f"     백테스트(실거래와 같은 규칙, 평가손익 포함, 차단기 25%) 2017~ 중간값:")
+        print(f"       약 30배 · 최대낙폭 36%(장중 40%) · 1년 손실확률 8% · 2024~ 5배")
+        print(f"       (ml/breaker_compare.py 참고)")
         print(f"     실제 체결은 백테스트보다 나쁠 수 있습니다.")
         if input("\n  계속하려면 START 입력: ").strip() != "START":
             print("  중단했습니다."); return

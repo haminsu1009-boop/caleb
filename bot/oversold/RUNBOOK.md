@@ -199,7 +199,7 @@ python -m bot.oversold.executor --live --close-all
 | 국면 스위치 | `--regime bull` 이면 숏을 끈다 | `state/regime.json` |
 | 총노출 상한 | 자본의 60% × 배율 | `OS_MAX_GROSS` |
 | 일일 손실 한도 | 5% | `OS_DAILY_LOSS` |
-| 낙폭 차단기 | 20% (30일 뒤 자동 재개) | `OS_MAX_DRAWDOWN` |
+| 낙폭 차단기 | 25% (30일 뒤 자동 재개) | `OS_MAX_DRAWDOWN` |
 | 차단 후 재개 | 30일 | `OS_HALT_COOLDOWN_DAYS` |
 | 최소 자본 | 50 USDT 미만이면 진입 중단 | `OS_MIN_EQUITY` |
 | 점검 주기 | 300초 | `OS_POLL_SECONDS` |
@@ -208,10 +208,9 @@ python -m bot.oversold.executor --live --close-all
 | 손절 감시 | 매 점검마다 대조하고 없으면 다시 건다 | (강제) |
 | 격리마진 | 진입 직전 전환, 실패하면 그 종목 건너뜀 | (강제) |
 
-**차단기가 총낙폭을 20%로 묶어주지 않는다.** 발동할 때 고점을 현재
-자본으로 다시 잡기 때문에 −20%가 겹쳐 쌓인다. 지금 설정의 실제 누적
-낙폭은 21.6%다 — 진입당 물량을 5%에서 1.5%로 줄이고 총노출을 60%로
-묶은 결과이지, 차단기가 막아준 게 아니다.
+**차단기가 총낙폭을 25%로 묶어주지 않는다.** 이미 산 포지션은 팔지 않고
+발동할 때 고점을 현재 자본으로 다시 잡는다. 평가손익까지 넣은 과거
+최대낙폭은 36%, 장중 40%다(ml/breaker_compare.py).
 
 ---
 
