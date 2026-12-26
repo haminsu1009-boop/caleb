@@ -143,6 +143,8 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
     d0 = 1.0; locked = {}; cash = 1.0; op = []; eqc, eql = [], []; peak = 1.0; halt = -1; got = []; lastpx = np.full(P["close"].shape[1], np.nan)
     fee = ROUND_TRIP / 100 / 2
 
+    f1 = lambda t: t.get("f1", F1 if t["kind"] == "long" else 1.0)      # 1차에 사는 비중
+
     def val(p, px):
         q = sum(n / e for n, e in p["legs"]); cost = sum(n for n, _ in p["legs"])
         return (q * px - cost) if p["tr"]["kind"] != "short" else (cost - q * px)
@@ -164,7 +166,7 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
             else: keep.append(p)
         op = keep
         for p in op:
-            if p["tr"]["t2"] == b: p["legs"].append((p["full"] * (1 - F1), p["tr"]["e2"]))
+            if p["tr"]["t2"] == b: p["legs"].append((p["full"] * (1 - f1(p["tr"])), p["tr"]["e2"]))
         ref = np.where(np.isnan(o), lastpx, o)
         eq = cash + sum(val(p, ref[p["tr"]["j"]]) for p in op)
         judge = eq if mtm_cb else cash
@@ -175,14 +177,14 @@ def run(X, trades, w=None, max_gross=0.6, cb=0.25, cool=30, mcap=0.95, short_cap
         if idx[b].hour == 0: d0 = eq
         ns = 0; ok = b >= halt and not (dloss and 1 - eq / d0 >= dloss)
         for t in by.get(b, []) if ok else []:
-            if any(p["tr"]["j"] == t["j"] for p in op): continue
+            if any(p["tr"]["j"] == t["j"] and (t.get("slot") is None or p["tr"].get("slot") in (None, t["slot"])) for p in op): continue   # slot: 추세를 여러 조각으로 나눌 때만
             if t["kind"] == "long" and t["t"] <= locked.get(t["j"], -1): continue
             if t["kind"] == "short" and ns >= short_cap: continue
             m = w[t["kind"]] * eq * t.get("mw", 1.0); full = m * t["lev"]
             if m <= 0 or sum(p["full"] for p in op) + full > max_gross * 4 * eq + 1e-12: continue
             if sum(p["m"] for p in op) + m > mcap * eq: continue
-            legs = [(full * F1 if t["kind"] == "long" else full, t["e1"])]
-            if t["t2"] == b: legs.append((full * (1 - F1), t["e2"]))      # 산 봉 안에서 2차까지 닿은 경우(TOUCH)
+            legs = [(full * f1(t), t["e1"])]
+            if t["t2"] == b: legs.append((full * (1 - f1(t)), t["e2"]))      # 산 봉 안에서 2차까지 닿은 경우(TOUCH)
             op.append(dict(tr=t, m=m, full=full, legs=legs, eq=eq)); ns += t["kind"] == "short"
             if t["kind"] == "long": locked[t["j"]] = t["lock"]
         worst = cash + sum(val(p, (h if p["tr"]["kind"] == "short" else l)[p["tr"]["j"]]
